@@ -284,18 +284,29 @@
           </div>
         </div>
 
-        <div class="inline-flex rounded-lg surface-subtle p-0.5">
-          <button id="range-all" type="button" onclick="setDayRange('all')" class="px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer">
-            整週
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btn-undo-schedule" type="button" onclick="undoLastScheduleChange()" class="hidden px-2.5 py-1.5 rounded-lg tint-warning font-semibold cursor-pointer" title="復原上一次排班變動">
+            ↩ 復原
           </button>
-          <button id="range-weekday" type="button" onclick="setDayRange('weekday')" class="px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer">
-            一～五
+          <button id="btn-alt-combo" type="button" onclick="exploreAlternativeSchedule()" class="px-2.5 py-1.5 rounded-lg surface-subtle surface-hover font-semibold cursor-pointer" title="保留📌固定班，重新尋找另一種排班組合">
+            🎲 換組合
           </button>
-          <button id="range-weekend" type="button" onclick="setDayRange('weekend')" class="px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer">
-            六～日
-          </button>
+          <div class="inline-flex rounded-lg surface-subtle p-0.5">
+            <button id="range-all" type="button" onclick="setDayRange('all')" class="px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer">
+              整週
+            </button>
+            <button id="range-weekday" type="button" onclick="setDayRange('weekday')" class="px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer">
+              一～五
+            </button>
+            <button id="range-weekend" type="button" onclick="setDayRange('weekend')" class="px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer">
+              六～日
+            </button>
+          </div>
         </div>
       </div>
+
+      <!-- AI Brainless Incremental Fill, Conflict Diagnosis & Elastic Swap Advisor Panel -->
+      <div id="ai-advisor-panel" class="hidden"></div>
 
       <!-- Instant Person Highlight Filter Bar -->
       <div id="person-highlight-bar" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-0.5 text-xs"></div>
@@ -354,7 +365,7 @@
             💾 備份／還原名單
           </button>
           <button type="button" onclick="syncStaffAndReschedule()" class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer">
-            ✨ 依最新名單與休假重排班表
+            ✨ 依最新名單補齊空缺（不動現有班表）
           </button>
         </div>
       </div>
@@ -554,7 +565,7 @@
               僅儲存資料
             </button>
             <button type="button" onclick="submitEmployeeForm(null, true)" class="px-4 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
-              ✨ 儲存並立即一鍵排班
+              ✨ 儲存並加入排班（優先不動現有班表）
             </button>
           </div>
         </div>
@@ -1122,42 +1133,36 @@
       return state.employees.reduce((sum, e) => sum + getEmpDaysOff(e, weekIdx).length, 0);
     }
 
+    function getRemainingDayStats(empId, weekIdx, ignoreItemRef = null) {
+      let workedDays = 0;
+      const dayHoursArr = [0, 0, 0, 0, 0, 0, 0];
+      for (let d = 0; d < 7; d++) {
+        const rem = getEmpDayAssignments(empId, d, weekIdx)
+          .filter(a => !(ignoreItemRef && a.itemRef === ignoreItemRef));
+        const hrs = rem.reduce((s, a) => s + a.hours, 0);
+        dayHoursArr[d] = hrs;
+        if (hrs > 0) workedDays++;
+      }
+      const weekHours = dayHoursArr.reduce((s, h) => s + h, 0);
+      return { workedDays, weekHours, dayHoursArr };
+    }
+
     function evaluateCandidate(emp, dayIdx, targetShift, weekIdx = state.currentWeekIdx, opts = {}) {
       const segStartH = typeof opts.startH === 'number' ? opts.startH : targetShift.start;
       const segEndH = typeof opts.endH === 'number' ? opts.endH : targetShift.end;
       const segHours = Math.max(1, segEndH - segStartH);
 
       const cellList = getCellAssignments(dayIdx, targetShift.id, weekIdx);
-      if (!opts.excludeEmpId && cellList.some(a => a.empId === emp.id)) {
-        return { allowed: false, code: 'in_shift', reason: '已在此班次' };
+      if (!opts.excludeEmpId && cellList.some(a => a.empId === emp.id && a !== opts.ignoreItemRef)) {
+        return { allowed: false, code: 'in_shift', ruleTitle: '同班次重複', reason: '已在此班次' };
       }
 
-      // 1. Hard Rule: 一例一休 — 單週最多上 5 天班（就算總時數未滿 40h，亦不可排第 6、7 天！）
-      const alreadyWorkingToday = getEmpDayHours(emp.id, dayIdx, weekIdx) > 0;
-      const workedDays = getEmpWeekWorkedDays(emp.id, weekIdx);
-      if (!alreadyWorkingToday && workedDays >= MAX_WORK_DAYS_PER_WEEK) {
-        const wHrs = getEmpWeekHours(emp.id, weekIdx);
-        return {
-          allowed: false,
-          code: 'one_fixed_one_flex',
-          reason: `一例一休上限（已排滿 5 天・${wHrs}h）`
-        };
-      }
-
-      // 2. Hard Rule: 單日最高 8 小時
-      const currentDayHours = getEmpDayHours(emp.id, dayIdx, weekIdx);
-      if (currentDayHours + segHours > DAILY_MAX_HOURS) {
-        return {
-          allowed: false,
-          code: 'max_8h',
-          reason: `超過單日 8h 上限（當日已排 ${currentDayHours}h）`
-        };
-      }
-
-      // 3. Hard Rule: 時段重疊與輪班休息間隔
+      // Check physical time overlap & rest intervals first (respecting ignoreItemRef)
       const candStart = dayIdx * 24 + segStartH;
       const candEnd = dayIdx * 24 + segEndH;
       let hasClopen = false;
+      let hitNightRest = false;
+      let hitCrossRest = false;
 
       for (let d = 0; d < 7; d++) {
         const dayAssigns = getEmpDayAssignments(emp.id, d, weekIdx);
@@ -1167,23 +1172,71 @@
           const exStart = d * 24 + item.startH;
           const exEnd = d * 24 + item.endH;
 
+          // Physical same-hour overlap can NEVER be overridden
           if (Math.max(candStart, exStart) < Math.min(candEnd, exEnd)) {
-            return { allowed: false, code: 'overlap', reason: '時段重疊' };
+            return { allowed: false, code: 'overlap', ruleTitle: '同時段重疊', reason: '該時段已在上班（時段重疊）' };
           }
 
           const gap = candStart >= exEnd ? (candStart - exEnd) : (exStart - candEnd);
           const involvesNight = (exShift.id === 'night' && candStart >= exEnd) ||
                                 (targetShift.id === 'night' && exStart >= candEnd);
 
-          if (involvesNight && gap < 11) {
-            return { allowed: false, code: 'night_rest', reason: '大夜休息不足 11h' };
-          }
-          if (gap < 8 && d !== dayIdx) {
-            return { allowed: false, code: 'rest', reason: '跨日休息不足 8h' };
-          }
-          if (gap === 8 && d !== dayIdx) {
-            hasClopen = true;
-          }
+          if (involvesNight && gap < 11) hitNightRest = true;
+          else if (gap < 8 && d !== dayIdx) hitCrossRest = true;
+          else if (gap === 8 && d !== dayIdx) hasClopen = true;
+        }
+      }
+
+      const remStats = getRemainingDayStats(emp.id, weekIdx, opts.ignoreItemRef || null);
+      const currentDayHours = remStats.dayHoursArr[dayIdx];
+      const alreadyWorkingToday = currentDayHours > 0;
+      const workedDays = remStats.workedDays;
+
+      // 1. Rule: 一例一休 — 單週最多上 5 天班
+      if (!opts.forceAllRules && !opts.ignoreFiveDay) {
+        if (!alreadyWorkingToday && workedDays >= MAX_WORK_DAYS_PER_WEEK) {
+          return {
+            allowed: false,
+            code: 'one_fixed_one_flex',
+            canForceOverride: true,
+            ruleTitle: '一例一休（週上限 5 天）',
+            reason: `打中一例一休上限（已排滿 ${workedDays} 天・${remStats.weekHours}h）`
+          };
+        }
+      }
+
+      // 2. Rule: 單日最高 8 小時
+      if (!opts.forceAllRules && !opts.ignoreMax8h) {
+        if (currentDayHours + segHours > DAILY_MAX_HOURS) {
+          return {
+            allowed: false,
+            code: 'max_8h',
+            canForceOverride: true,
+            ruleTitle: '單日工時上限 8h',
+            reason: `超過單日 8h 上限（當日已排 ${currentDayHours}h）`
+          };
+        }
+      }
+
+      // 3. Rule: 輪班休息間隔
+      if (!opts.forceAllRules && !opts.ignoreRest) {
+        if (hitNightRest) {
+          return {
+            allowed: false,
+            code: 'night_rest',
+            canForceOverride: true,
+            ruleTitle: '大夜休息間隔 11h',
+            reason: '大夜班前後休息不足 11h'
+          };
+        }
+        if (hitCrossRest) {
+          return {
+            allowed: false,
+            code: 'rest',
+            canForceOverride: true,
+            ruleTitle: '跨日休息間隔 8h',
+            reason: '跨日輪班休息不足 8h'
+          };
         }
       }
 
@@ -1193,37 +1246,219 @@
         return {
           allowed: false,
           code: 'on_leave',
+          canForceOverride: true,
           hasClopen,
-          reason: leaveEntry.type === 'wish' ? '希望排休' : '本日排休'
+          ruleTitle: leaveEntry.type === 'wish' ? '希望排休' : '已確定排休',
+          reason: leaveEntry.type === 'wish' ? '當日登記希望排休' : '當日已登記排休'
         };
       }
 
       // 5. Soft Preferences
-      if (!opts.ignorePref) {
+      if (!opts.forceAllRules && !opts.ignorePref) {
         if (dayIdx < 5 && emp.weekdayNoMorning && targetShift.id === 'morning') {
-          return { allowed: false, code: 'class', canTempOverride: true, hasClopen, reason: '平日白天上課' };
+          return {
+            allowed: false,
+            code: 'class',
+            canTempOverride: true,
+            canForceOverride: true,
+            hasClopen,
+            ruleTitle: '平日白天上課限制',
+            reason: '平日白天上課（禁早班）'
+          };
         }
         if (!emp.shifts.includes(targetShift.id)) {
-          return { allowed: false, code: 'pref', canTempOverride: true, hasClopen, reason: `平時未排${targetShift.name}` };
+          return {
+            allowed: false,
+            code: 'pref',
+            canTempOverride: true,
+            canForceOverride: true,
+            hasClopen,
+            ruleTitle: '個人班別限制',
+            reason: `平時未排${targetShift.name}`
+          };
         }
       }
 
       return { allowed: true, hasClopen, reason: null };
     }
 
-    // =========================================================================
-    // 4. Elastic Habit-Aware Smart Auto-Scheduler (Strict 一例一休 <= 5 Days!)
-    // =========================================================================
-    function runSmartSchedule(silent = false, targetWeekIdx = state.currentWeekIdx) {
-      const weekIdx = targetWeekIdx;
-      const sched = getWeekSchedule(weekIdx);
+    // Collects ALL rules an employee hits for a specific slot (for clear explanation & force-fill ranking)
+    function diagnoseEmployeeConflicts(emp, dayIdx, targetShift, weekIdx = state.currentWeekIdx, segStartH = null, segEndH = null) {
+      const sH = typeof segStartH === 'number' ? segStartH : targetShift.start;
+      const eH = typeof segEndH === 'number' ? segEndH : targetShift.end;
+      const segHours = Math.max(1, eH - sH);
+      const cellList = getCellAssignments(dayIdx, targetShift.id, weekIdx);
+      if (cellList.some(a => a.empId === emp.id)) {
+        return { physicallyImpossible: true, totalPenalty: 9999, hits: [{ code: 'in_shift', ruleTitle: '同班次重複', detail: '已在此班次' }] };
+      }
 
+      const candStart = dayIdx * 24 + sH;
+      const candEnd = dayIdx * 24 + eH;
+      let hitNightRest = false;
+      let hitCrossRest = false;
       for (let d = 0; d < 7; d++) {
-        for (const s of SHIFTS) {
-          const key = `${d}_${s.id}`;
-          sched[key] = (sched[key] || []).filter(item => item.locked);
+        for (const item of getEmpDayAssignments(emp.id, d, weekIdx)) {
+          const exStart = d * 24 + item.startH;
+          const exEnd = d * 24 + item.endH;
+          if (Math.max(candStart, exStart) < Math.min(candEnd, exEnd)) {
+            return { physicallyImpossible: true, totalPenalty: 9999, hits: [{ code: 'overlap', ruleTitle: '同時段重疊', detail: '該時段已在上班' }] };
+          }
+          const gap = candStart >= exEnd ? (candStart - exEnd) : (exStart - candEnd);
+          const involvesNight = (item.shift.id === 'night' && candStart >= exEnd) ||
+                                (targetShift.id === 'night' && exStart >= candEnd);
+          if (involvesNight && gap < 11) hitNightRest = true;
+          else if (gap < 8 && d !== dayIdx) hitCrossRest = true;
         }
       }
+
+      const hits = [];
+      let totalPenalty = 0;
+      const remStats = getRemainingDayStats(emp.id, weekIdx, null);
+      const currentDayHours = remStats.dayHoursArr[dayIdx];
+      const workedDays = remStats.workedDays;
+
+      if (currentDayHours === 0 && workedDays >= MAX_WORK_DAYS_PER_WEEK) {
+        hits.push({
+          code: 'one_fixed_one_flex',
+          ruleTitle: '一例一休上限（週最多 5 天）',
+          detail: `已上滿 ${workedDays} 天・${remStats.weekHours}h`
+        });
+        totalPenalty += (workedDays === 5 ? 25 : 65);
+      }
+      if (currentDayHours + segHours > DAILY_MAX_HOURS) {
+        hits.push({
+          code: 'max_8h',
+          ruleTitle: '單日上限 8h',
+          detail: `當日已排 ${currentDayHours}h`
+        });
+        totalPenalty += 48;
+      }
+      if (hitNightRest) {
+        hits.push({ code: 'night_rest', ruleTitle: '大夜休息間隔 11h', detail: '距前後班不足 11h' });
+        totalPenalty += 45;
+      } else if (hitCrossRest) {
+        hits.push({ code: 'rest', ruleTitle: '跨日休息間隔 8h', detail: '距前後班不足 8h' });
+        totalPenalty += 38;
+      }
+
+      const leaveEntry = getEmpLeaveEntry(emp, dayIdx, weekIdx);
+      if (leaveEntry) {
+        const isWish = leaveEntry.type === 'wish';
+        hits.push({
+          code: 'on_leave',
+          ruleTitle: isWish ? '希望排休' : '已確定排休',
+          detail: isWish ? '員工希望排休' : '當日已登記排休'
+        });
+        totalPenalty += (isWish ? 80 : 115);
+      }
+
+      if (dayIdx < 5 && emp.weekdayNoMorning && targetShift.id === 'morning') {
+        hits.push({ code: 'class', ruleTitle: '平日白天上課', detail: '週一～五禁早班' });
+        totalPenalty += 10;
+      }
+      if (!emp.shifts.includes(targetShift.id)) {
+        hits.push({ code: 'pref', ruleTitle: '個人班別限制', detail: `未勾選${targetShift.name}` });
+        totalPenalty += 12;
+      }
+
+      totalPenalty += (remStats.weekHours / 8) * 1.5;
+      return { physicallyImpossible: false, totalPenalty, hits, weekHours: remStats.weekHours, workedDays };
+    }
+
+    // Dynamically checks if a currently scheduled item violates any rule so warning badges never go stale
+    function getAssignmentRuleWarning(emp, item, dayIdx, shift, weekIdx = state.currentWeekIdx) {
+      if (!emp || !item) return null;
+      let cumDays = 0;
+      let totalDays = 0;
+      for (let d = 0; d < 7; d++) {
+        if (getEmpDayHours(emp.id, d, weekIdx) > 0) {
+          totalDays++;
+          if (d <= dayIdx) cumDays++;
+        }
+      }
+      if (totalDays > MAX_WORK_DAYS_PER_WEEK && cumDays > MAX_WORK_DAYS_PER_WEEK) {
+        return `⚠️ 破例：第${cumDays}天(超出一例一休)`;
+      }
+      const dHrs = getEmpDayHours(emp.id, dayIdx, weekIdx);
+      if (dHrs > DAILY_MAX_HOURS) {
+        return `⚠️ 破例：單日${dHrs}h(>8h)`;
+      }
+      const sp = getAssignmentSpan(item, shift);
+      const candStart = dayIdx * 24 + sp.startH;
+      const candEnd = dayIdx * 24 + sp.endH;
+      for (let d = 0; d < 7; d++) {
+        for (const other of getEmpDayAssignments(emp.id, d, weekIdx)) {
+          if (other.itemRef === item) continue;
+          const exStart = d * 24 + other.startH;
+          const exEnd = d * 24 + other.endH;
+          if (exEnd <= candStart) {
+            const gap = candStart - exEnd;
+            if (other.shift.id === 'night' && gap < 11) return '⚠️ 破例：大夜休<11h';
+            if (d !== dayIdx && gap < 8) return '⚠️ 破例：休息<8h';
+          }
+        }
+      }
+      if (getEmpLeaveEntry(emp, dayIdx, weekIdx)) {
+        return '⚠️ 破例：休假日排班';
+      }
+      if (dayIdx < 5 && emp.weekdayNoMorning && shift.id === 'morning') {
+        return '⚠️ 臨時：平日上課早班';
+      }
+      if (!emp.shifts.includes(shift.id)) {
+        return `⚠️ 臨時：支援${shift.name}`;
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 4. Brainless Incremental Scheduler, Elastic Swap Advisor & Force-Fill
+    // =========================================================================
+    state.comboSeed = 0;
+    state.undoStack = null; // { weekIdx, snapshot }
+    state.aiAdvisor = null; // Holds active advisor card state for current week
+
+    function cloneScheduleObj(sched) {
+      return JSON.parse(JSON.stringify(sched || {}));
+    }
+
+    function saveUndoSnapshot(weekIdx = state.currentWeekIdx) {
+      state.undoStack = {
+        weekIdx,
+        snapshot: cloneScheduleObj(getWeekSchedule(weekIdx))
+      };
+    }
+
+    function undoLastScheduleChange() {
+      if (!state.undoStack) return;
+      const { weekIdx, snapshot } = state.undoStack;
+      state.schedulesByWeek[weekIdx] = cloneScheduleObj(snapshot);
+      state.currentWeekIdx = weekIdx;
+      state.undoStack = null;
+      state.aiAdvisor = null;
+      saveStateToStorage();
+      renderAll();
+      showToast('↩ 已復原至上一次排班前的班表狀態！', 'info');
+    }
+
+    function dismissAiAdvisor() {
+      state.aiAdvisor = null;
+      renderAll();
+    }
+
+    function seededJitter(strKey, seed) {
+      if (!seed) return 0;
+      let h = (seed * 2654435761) >>> 0;
+      for (let i = 0; i < strKey.length; i++) {
+        h = Math.imul(h ^ strKey.charCodeAt(i), 2246822507) >>> 0;
+      }
+      return ((h % 1000) / 1000) - 0.5; // [-0.5, +0.5]
+    }
+
+    // Core non-destructive filler: ONLY fills currently missing segments without touching existing assignments!
+    function fillEmptySegmentsSmartly(weekIdx, opts = {}) {
+      const prioritizeEmpId = opts.prioritizeEmpId || null;
+      const seed = opts.seed || 0;
+      let addedCount = 0;
 
       function rankCandidates(dayIdx, shift, seg, allowElasticStretch) {
         const candidates = [];
@@ -1252,13 +1487,15 @@
             roleTier = emp.role === 'ft' ? 0 : (emp.role === 'pt' ? 0.55 : 0.65);
           }
 
+          // Strongly prioritize newly added / prioritized staff when filling vacancies!
+          const focusBonus = (prioritizeEmpId && emp.id === prioritizeEmpId) ? -6.0 : 0;
           const canWeekdayMorning = emp.shifts.includes('morning') && !emp.weekdayNoMorning;
           const saveMorningPenalty = (shift.id === 'evening' && canWeekdayMorning && emp.role !== 'ft') ? 0.35 : 0;
-
           const shiftsFromHabit = (currentHrs - refHabit) / 8;
           const clopenPenalty = evalRes.hasClopen ? 3.0 : 0;
+          const jitter = seed ? seededJitter(`${emp.id}_${dayIdx}_${shift.id}`, seed) * 2.6 : 0;
 
-          const score = roleTier * 2.5 + shiftsFromHabit * 3.2 + clopenPenalty + saveMorningPenalty;
+          const score = roleTier * 2.5 + shiftsFromHabit * 3.2 + clopenPenalty + saveMorningPenalty + focusBonus + jitter;
           candidates.push({ emp, score });
         }
 
@@ -1266,10 +1503,7 @@
         return candidates;
       }
 
-      const stages = [
-        ['night'],
-        ['morning', 'evening']
-      ];
+      const stages = [['night'], ['morning', 'evening']];
 
       for (const stageShiftIds of stages) {
         for (const allowElastic of [false, true]) {
@@ -1286,12 +1520,13 @@
                 const ranked = rankCandidates(d, shift, seg, allowElastic);
                 if (ranked.length === 0) continue;
 
-                const candidateCount = ranked.length;
+                const slotJitter = seed ? seededJitter(`slot_${d}_${sid}`, seed) * 0.4 : 0;
+                const effCount = ranked.length + slotJitter;
                 const shortage = missingSegs.length;
                 if (
                   !bestSlot ||
-                  candidateCount < bestSlot.candidateCount ||
-                  (candidateCount === bestSlot.candidateCount && shortage > bestSlot.shortage)
+                  effCount < bestSlot.effCount ||
+                  (Math.abs(effCount - bestSlot.effCount) < 1e-6 && shortage > bestSlot.shortage)
                 ) {
                   bestSlot = {
                     d,
@@ -1299,7 +1534,7 @@
                     seg,
                     cell: getCellAssignments(d, sid, weekIdx),
                     chosen: ranked[0].emp,
-                    candidateCount,
+                    effCount,
                     shortage
                   };
                 }
@@ -1313,24 +1548,471 @@
               startH: bestSlot.seg.startH,
               endH: bestSlot.seg.endH
             });
+            bestSlot.cell.sort((a, b) => (a.startH ?? bestSlot.shift.start) - (b.startH ?? bestSlot.shift.start));
+            addedCount++;
+          }
+        }
+      }
+
+      return addedCount;
+    }
+
+    // Searches minimal 1-step swaps (existing staff elasticity OR newcomer relief) without breaking any rules!
+    function findElasticSwapProposals(weekIdx, focusEmpId = null) {
+      const proposals = [];
+      const usedExistingRefs = new Set();
+      const simulatedExtraDays = {};
+      const simulatedExtraHrs = {};
+
+      // Part A: Find 1-step relay swaps to solve remaining vacancies legally
+      for (let vacDay = 0; vacDay < 7; vacDay++) {
+        for (const vacShift of SHIFTS) {
+          const missSegs = getShiftMissingSegments(vacDay, vacShift, weekIdx);
+          for (const vacSeg of missSegs) {
+            let bestSwap = null;
+
+            for (let exDay = 0; exDay < 7; exDay++) {
+              for (const exShift of SHIFTS) {
+                const exCell = getCellAssignments(exDay, exShift.id, weekIdx);
+                for (const exItem of exCell) {
+                  if (exItem.locked || usedExistingRefs.has(exItem)) continue;
+                  const exEmp = getEmployeeById(exItem.empId);
+                  if (!exEmp) continue;
+                  const exSpan = getAssignmentSpan(exItem, exShift);
+
+                  // Can exEmp legally move from (exDay, exShift) -> (vacDay, vacShift)?
+                  const moveCheck = evaluateCandidate(exEmp, vacDay, vacShift, weekIdx, {
+                    startH: vacSeg.startH,
+                    endH: vacSeg.endH,
+                    ignoreItemRef: exItem
+                  });
+                  if (!moveCheck.allowed) continue;
+
+                  // Can an available employee subEmp legally take (exDay, exShift)?
+                  for (const subEmp of state.employees) {
+                    if (subEmp.id === exEmp.id) continue;
+                    if (exCell.some(a => a.empId === subEmp.id && a !== exItem)) continue;
+
+                    const curDays = getEmpWeekWorkedDays(subEmp.id, weekIdx) + (simulatedExtraDays[subEmp.id] || 0);
+                    const alreadyExDay = getEmpDayHours(subEmp.id, exDay, weekIdx) > 0;
+                    if (!alreadyExDay && curDays >= MAX_WORK_DAYS_PER_WEEK) continue;
+
+                    const subCheck = evaluateCandidate(subEmp, exDay, exShift, weekIdx, {
+                      startH: exSpan.startH,
+                      endH: exSpan.endH,
+                      excludeEmpId: exEmp.id
+                    });
+                    if (!subCheck.allowed) continue;
+
+                    const whyNotDirect = evaluateCandidate(subEmp, vacDay, vacShift, weekIdx, {
+                      startH: vacSeg.startH,
+                      endH: vacSeg.endH
+                    });
+                    const subHrs = getEmpWeekHours(subEmp.id, weekIdx) + (simulatedExtraHrs[subEmp.id] || 0);
+                    if (subHrs + exSpan.hours > 40) continue;
+
+                    let rankScore = (subHrs / 8) * 2;
+                    if (focusEmpId && subEmp.id === focusEmpId) rankScore -= 10;
+                    if (exDay === vacDay) rankScore -= 2; // Same-day shift swap is super intuitive!
+                    if (moveCheck.hasClopen || subCheck.hasClopen) rankScore += 4;
+
+                    if (!bestSwap || rankScore < bestSwap.rankScore) {
+                      bestSwap = {
+                        kind: 'vacancy_relay',
+                        rankScore,
+                        vacDay,
+                        vacShiftId: vacShift.id,
+                        vacStartH: vacSeg.startH,
+                        vacEndH: vacSeg.endH,
+                        exDay,
+                        exShiftId: exShift.id,
+                        exStartH: exSpan.startH,
+                        exEndH: exSpan.endH,
+                        exEmpId: exEmp.id,
+                        subEmpId: subEmp.id,
+                        exItemRef: exItem,
+                        summary: `【${DAY_NAMES[vacDay]}${vacShift.name}】空缺：「${subEmp.name}」因「${whyNotDirect.reason || '規則限制'}」無法直接排入，但已排在【${DAY_NAMES[exDay]}${exShift.name}】的「${exEmp.name}」排班彈性較大 ➔ 建議將「${exEmp.name}」調往${DAY_NAMES[vacDay]}${vacShift.name}，改由「${subEmp.name}」補入${DAY_NAMES[exDay]}${exShift.name}。`
+                      };
+                    }
+                  }
+                }
+              }
+            }
+
+            if (bestSwap) {
+              usedExistingRefs.add(bestSwap.exItemRef);
+              if (getEmpDayHours(bestSwap.subEmpId, bestSwap.exDay, weekIdx) === 0) {
+                simulatedExtraDays[bestSwap.subEmpId] = (simulatedExtraDays[bestSwap.subEmpId] || 0) + 1;
+              }
+              simulatedExtraHrs[bestSwap.subEmpId] = (simulatedExtraHrs[bestSwap.subEmpId] || 0) + (bestSwap.exEndH - bestSwap.exStartH);
+              proposals.push(bestSwap);
+            }
+          }
+        }
+      }
+
+      // Part B: If no vacancies (or newcomer still has unused capacity) and focusEmpId can relieve rule-broken or overloaded staff
+      if (focusEmpId && proposals.length === 0) {
+        const focusEmp = getEmployeeById(focusEmpId);
+        if (focusEmp) {
+          let fDays = getEmpWeekWorkedDays(focusEmp.id, weekIdx);
+          let fHrs = getEmpWeekHours(focusEmp.id, weekIdx);
+          const targetGoalHrs = Math.min(focusEmp.habitHours || 24, 32);
+
+          const candidatesToRelieve = [];
+          for (let d = 0; d < 7; d++) {
+            for (const s of SHIFTS) {
+              const cell = getCellAssignments(d, s.id, weekIdx);
+              for (const item of cell) {
+                if (item.locked || item.empId === focusEmp.id) continue;
+                const holder = getEmployeeById(item.empId);
+                if (!holder) continue;
+                const sp = getAssignmentSpan(item, s);
+                const warn = getAssignmentRuleWarning(holder, item, d, s, weekIdx);
+                const holderHrs = getEmpWeekHours(holder.id, weekIdx);
+                const overHabit = holderHrs - (holder.habitHours || 40);
+
+                // Only suggest taking shifts from rule-breaking, overtime, or full-load staff when focusEmp has 0h or low hours
+                if (!warn && overHabit <= 0 && fHrs > 0) continue;
+
+                const check = evaluateCandidate(focusEmp, d, s, weekIdx, {
+                  startH: sp.startH,
+                  endH: sp.endH,
+                  excludeEmpId: holder.id
+                });
+                if (!check.allowed || check.hasClopen) continue;
+                if (cell.some(a => a.empId === focusEmp.id)) continue;
+
+                const priority = (warn ? 100 : 0) + Math.max(0, overHabit) * 3 + (holderHrs / 8);
+                candidatesToRelieve.push({ d, s, item, sp, holder, warn, overHabit, priority });
+              }
+            }
+          }
+
+          candidatesToRelieve.sort((a, b) => b.priority - a.priority);
+          const usedDaysForFocus = new Set();
+          for (let d = 0; d < 7; d++) {
+            if (getEmpDayHours(focusEmp.id, d, weekIdx) > 0) usedDaysForFocus.add(d);
+          }
+
+          for (const cand of candidatesToRelieve) {
+            if (fHrs >= targetGoalHrs || fDays >= MAX_WORK_DAYS_PER_WEEK || proposals.length >= 3) break;
+            if (usedDaysForFocus.has(cand.d)) continue;
+
+            usedDaysForFocus.add(cand.d);
+            fDays++;
+            fHrs += cand.sp.hours;
+
+            const reasonTag = cand.warn
+              ? `原為「${cand.warn.replace('⚠️ ', '')}」`
+              : (cand.overHabit > 0 ? `原已超時支援（${getEmpWeekHours(cand.holder.id, weekIdx)}h）` : `分擔現有滿班人力`);
+
+            proposals.push({
+              kind: 'newcomer_relieve',
+              exDay: cand.d,
+              exShiftId: cand.s.id,
+              exStartH: cand.sp.startH,
+              exEndH: cand.sp.endH,
+              exEmpId: cand.holder.id,
+              subEmpId: focusEmp.id,
+              summary: `【${DAY_NAMES[cand.d]}${cand.s.name}】：目前該週原本已排滿（已保護現有班表不動），但「${focusEmp.name}」可合法支援此班，建議接手「${cand.holder.name}」（${reasonTag}）的班次。`
+            });
+          }
+        }
+      }
+
+      return proposals;
+    }
+
+    function diagnoseUnfilledVacancies(weekIdx = state.currentWeekIdx) {
+      const list = [];
+      for (let d = 0; d < 7; d++) {
+        for (const s of SHIFTS) {
+          const missSegs = getShiftMissingSegments(d, s, weekIdx);
+          for (const seg of missSegs) {
+            const empReports = [];
+            for (const emp of state.employees) {
+              const diag = diagnoseEmployeeConflicts(emp, d, s, weekIdx, seg.startH, seg.endH);
+              if (diag.physicallyImpossible) continue;
+              empReports.push({
+                emp,
+                totalPenalty: diag.totalPenalty,
+                hits: diag.hits,
+                hitSummary: diag.hits.map(h => `【${h.ruleTitle}】${h.detail}`).join(' ＋ ')
+              });
+            }
+            empReports.sort((a, b) => a.totalPenalty - b.totalPenalty);
+            list.push({
+              dayIdx: d,
+              shift: s,
+              startH: seg.startH,
+              endH: seg.endH,
+              empReports
+            });
+          }
+        }
+      }
+      return list;
+    }
+
+    // Primary Smart Schedule Entry Point:
+    // - If week is empty: builds full week cleanly.
+    // - If week ALREADY has shifts: keeps ALL existing scheduled people untouched, fills empty slots first,
+    //   and surfaces AI Advisor Card for elastic swap consent OR rule-conflict explanations + 1-click force fill!
+    function runSmartSchedule(silent = false, targetWeekIdx = state.currentWeekIdx, opts = {}) {
+      const weekIdx = targetWeekIdx;
+      const forceFullRebuild = Boolean(opts.forceFullRebuild);
+      const focusEmpId = opts.prioritizeEmpId || null;
+
+      if (!silent) {
+        saveUndoSnapshot(weekIdx);
+      }
+
+      const sched = getWeekSchedule(weekIdx);
+      const beforeStats = computeWeekStats(weekIdx);
+      const hadExistingShifts = beforeStats.totalAssigned > 0 && !forceFullRebuild;
+
+      if (forceFullRebuild) {
+        for (let d = 0; d < 7; d++) {
+          for (const s of SHIFTS) {
+            const key = `${d}_${s.id}`;
+            sched[key] = (sched[key] || []).filter(item => item.locked);
+          }
+        }
+      }
+
+      const filledCount = fillEmptySegmentsSmartly(weekIdx, {
+        prioritizeEmpId: focusEmpId,
+        seed: forceFullRebuild ? state.comboSeed : 0
+      });
+
+      const afterStats = computeWeekStats(weekIdx);
+      saveStateToStorage();
+
+      if (silent) return;
+
+      const proposals = findElasticSwapProposals(weekIdx, focusEmpId);
+      const vacancyDiagnoses = afterStats.missingSlots > 0 ? diagnoseUnfilledVacancies(weekIdx) : [];
+
+      if (afterStats.missingSlots > 0 || proposals.length > 0) {
+        state.aiAdvisor = {
+          weekIdx,
+          hadExistingShifts,
+          filledCount,
+          proposals,
+          vacancyDiagnoses,
+          alreadyFullPrompt: false
+        };
+        renderAll();
+        if (afterStats.missingSlots === 0 && proposals.length > 0) {
+          showToast('💡 已保護現有班表不動！AI 發現可讓新人分擔的彈性調度建議，請於上方卡片點選「同意」或「保持現有不動」。', 'info');
+        } else {
+          showToast(
+            filledCount > 0
+              ? `✨ 已不動現有班表補入 ${filledCount} 班！尚有 ${afterStats.missingSlots} 個空缺因規則衝突待決策，請看上方 AI 診斷卡。`
+              : `⚠️ 尚有 ${afterStats.missingSlots} 個空缺打中排班規則（已保護現有班表不動），請於上方選擇「同意彈性微調」或「無視規則強制排入」。`,
+            'warning'
+          );
+        }
+        return;
+      }
+
+      // 0 missing slots & 0 pending proposals
+      if (hadExistingShifts && filledCount === 0) {
+        state.aiAdvisor = {
+          weekIdx,
+          hadExistingShifts: true,
+          filledCount: 0,
+          proposals: [],
+          vacancyDiagnoses: [],
+          alreadyFullPrompt: true
+        };
+        renderAll();
+        showToast('✓ 目前班表已排滿（已保護現有排定人員不動）；若想換另一種排法可點「🎲 換一組排班組合」。', 'success');
+      } else {
+        state.aiAdvisor = null;
+        renderAll();
+        showToast(
+          hadExistingShifts
+            ? `✨ 已保留現有排定人員不動，並自動將 ${filledCount} 個空缺全數合法補齊！`
+            : `✨ AI 已完成全週排班${state.comboSeed > 0 ? `（組合 #${state.comboSeed + 1}）` : ''}！`,
+          'success'
+        );
+      }
+    }
+
+    function exploreAlternativeSchedule() {
+      state.comboSeed = (state.comboSeed || 0) + 1;
+      runSmartSchedule(false, state.currentWeekIdx, { forceFullRebuild: true });
+    }
+
+    function applyElasticProposals() {
+      if (!state.aiAdvisor || !Array.isArray(state.aiAdvisor.proposals) || state.aiAdvisor.proposals.length === 0) return;
+      const weekIdx = state.aiAdvisor.weekIdx;
+      saveUndoSnapshot(weekIdx);
+
+      let applied = 0;
+      for (const p of state.aiAdvisor.proposals) {
+        if (p.kind === 'vacancy_relay') {
+          const exShift = getShiftById(p.exShiftId);
+          const vacShift = getShiftById(p.vacShiftId);
+          const exCell = getCellAssignments(p.exDay, p.exShiftId, weekIdx);
+          const vacCell = getCellAssignments(p.vacDay, p.vacShiftId, weekIdx);
+          const idx = exCell.findIndex(a => a.empId === p.exEmpId && !a.locked);
+          if (idx >= 0 && exShift && vacShift) {
+            exCell[idx] = {
+              empId: p.subEmpId,
+              locked: false,
+              startH: p.exStartH,
+              endH: p.exEndH
+            };
+            exCell.sort((a, b) => (a.startH ?? exShift.start) - (b.startH ?? exShift.start));
+            if (canCellAcceptSegment(p.vacDay, vacShift, p.vacStartH, p.vacEndH, weekIdx)) {
+              vacCell.push({
+                empId: p.exEmpId,
+                locked: false,
+                startH: p.vacStartH,
+                endH: p.vacEndH
+              });
+              vacCell.sort((a, b) => (a.startH ?? vacShift.start) - (b.startH ?? vacShift.start));
+              applied++;
+            }
+          }
+        } else if (p.kind === 'newcomer_relieve') {
+          const exShift = getShiftById(p.exShiftId);
+          const exCell = getCellAssignments(p.exDay, p.exShiftId, weekIdx);
+          const idx = exCell.findIndex(a => a.empId === p.exEmpId && !a.locked);
+          if (idx >= 0 && exShift) {
+            exCell[idx] = {
+              empId: p.subEmpId,
+              locked: false,
+              startH: p.exStartH,
+              endH: p.exEndH
+            };
+            exCell.sort((a, b) => (a.startH ?? exShift.start) - (b.startH ?? exShift.start));
+            applied++;
+          }
+        }
+      }
+
+      // Try filling any remaining vacancies after applying swaps
+      fillEmptySegmentsSmartly(weekIdx, {});
+      saveStateToStorage();
+
+      const remStats = computeWeekStats(weekIdx);
+      if (remStats.missingSlots > 0) {
+        state.aiAdvisor = {
+          weekIdx,
+          hadExistingShifts: true,
+          filledCount: applied,
+          proposals: [],
+          vacancyDiagnoses: diagnoseUnfilledVacancies(weekIdx),
+          alreadyFullPrompt: false
+        };
+      } else {
+        state.aiAdvisor = null;
+      }
+      renderAll();
+      showToast(`✓ 已依您的同意完成 ${applied} 項彈性調度（其餘人員班表保持不動）！`, 'success');
+    }
+
+    function rejectElasticProposals() {
+      if (!state.aiAdvisor) return;
+      state.aiAdvisor.proposals = [];
+      if (!state.aiAdvisor.vacancyDiagnoses || state.aiAdvisor.vacancyDiagnoses.length === 0) {
+        state.aiAdvisor = null;
+        renderAll();
+        showToast('已保持現有排定人員班表完全不動！', 'info');
+      } else {
+        renderAll();
+        showToast('已鎖定保持現有排定人員不動！您可於下方選擇「無視規則強制排入」補齊剩餘空缺。', 'info');
+      }
+    }
+
+    function forceFillAllVacancies() {
+      const weekIdx = state.currentWeekIdx;
+      saveUndoSnapshot(weekIdx);
+      let forcedCount = 0;
+
+      for (let d = 0; d < 7; d++) {
+        for (const s of SHIFTS) {
+          while (true) {
+            const missSegs = getShiftMissingSegments(d, s, weekIdx);
+            if (missSegs.length === 0) break;
+            const seg = missSegs[0];
+
+            const candidates = [];
+            for (const emp of state.employees) {
+              const diag = diagnoseEmployeeConflicts(emp, d, s, weekIdx, seg.startH, seg.endH);
+              if (diag.physicallyImpossible) continue;
+              candidates.push({ emp, penalty: diag.totalPenalty, hits: diag.hits });
+            }
+            if (candidates.length === 0) break;
+            candidates.sort((a, b) => a.penalty - b.penalty);
+
+            const chosen = candidates[0];
+            if (chosen.hits.some(h => h.code === 'on_leave')) {
+              clearEmpLeaveOnDay(chosen.emp, d, weekIdx);
+            }
+            const cell = getCellAssignments(d, s.id, weekIdx);
+            cell.push({
+              empId: chosen.emp.id,
+              locked: false,
+              startH: seg.startH,
+              endH: seg.endH
+            });
+            cell.sort((a, b) => (a.startH ?? s.start) - (b.startH ?? s.start));
+            forcedCount++;
           }
         }
       }
 
       saveStateToStorage();
+      const remStats = computeWeekStats(weekIdx);
+      state.aiAdvisor = remStats.missingSlots > 0
+        ? { weekIdx, hadExistingShifts: true, filledCount: forcedCount, proposals: [], vacancyDiagnoses: diagnoseUnfilledVacancies(weekIdx), alreadyFullPrompt: false }
+        : null;
+      renderAll();
+      showToast(
+        `⚡ AI 已保持現有班表不動，自動無視規則限制補入 ${forcedCount} 個空缺（破例班次已標示 ⚠️ 提醒，可隨時微調或點「↩ 復原」）。`,
+        'success'
+      );
+    }
 
-      if (!silent) {
-        renderAll();
-        const stats = computeWeekStats(weekIdx);
-        if (stats.missingSlots === 0) {
-          showToast('✨ AI 已完成排班（符合一例一休單週 ≤5 天與單日 ≤8h）！', 'success');
-        } else {
-          showToast(`已排定班表，尚有 ${stats.missingSlots} 個時段待補人，請點「＋」調整。`, 'warning');
-        }
+    function forceAssignSingleSlot(dayIdx, shiftId, segStartH, segEndH, empId) {
+      const weekIdx = state.currentWeekIdx;
+      const shift = getShiftById(shiftId);
+      const emp = getEmployeeById(empId);
+      if (!shift || !emp) return;
+      if (!canCellAcceptSegment(dayIdx, shift, segStartH, segEndH, weekIdx)) return;
+
+      const diag = diagnoseEmployeeConflicts(emp, dayIdx, shift, weekIdx, segStartH, segEndH);
+      if (diag.physicallyImpossible) return;
+
+      saveUndoSnapshot(weekIdx);
+      if (diag.hits.some(h => h.code === 'on_leave')) {
+        clearEmpLeaveOnDay(emp, dayIdx, weekIdx);
       }
+
+      const cell = getCellAssignments(dayIdx, shiftId, weekIdx);
+      const isPartial = segStartH !== shift.start || segEndH !== shift.end;
+      cell.push({ empId: emp.id, locked: isPartial, startH: segStartH, endH: segEndH });
+      cell.sort((a, b) => (a.startH ?? shift.start) - (b.startH ?? shift.start));
+
+      saveStateToStorage();
+      const remStats = computeWeekStats(weekIdx);
+      if (remStats.missingSlots > 0 && state.aiAdvisor) {
+        state.aiAdvisor.proposals = findElasticSwapProposals(weekIdx, null);
+        state.aiAdvisor.vacancyDiagnoses = diagnoseUnfilledVacancies(weekIdx);
+      } else {
+        state.aiAdvisor = null;
+      }
+      renderAll();
+      showToast(`⚡ 已無視規則將「${emp.name}」排入 ${DAY_NAMES[dayIdx]}${shift.name}！`, 'success');
     }
 
     function clearUnlockedSchedule() {
+      saveUndoSnapshot(state.currentWeekIdx);
       const sched = getWeekSchedule();
       let kept = 0;
       for (let d = 0; d < 7; d++) {
@@ -1340,9 +2022,10 @@
           kept += sched[key].length;
         }
       }
+      state.aiAdvisor = null;
       saveStateToStorage();
       renderAll();
-      showToast(kept > 0 ? `已清空未固定班次（保留 ${kept} 個 📌 固定班）。` : '已清空該週班表。', 'info');
+      showToast(kept > 0 ? `已清空未固定班次（保留 ${kept} 個 📌 固定班），可點「↩ 復原」還原。` : '已清空該週班表（可點「↩ 復原」還原）。', 'info');
     }
 
     function computeWeekStats(weekIdx = state.currentWeekIdx) {
@@ -1489,6 +2172,7 @@
         const rMeta = ROLE_META[emp.role];
         const sp = getAssignmentSpan(item, shift);
         const isPartial = sp.startH !== shift.start || sp.endH !== shift.end;
+        const ruleWarn = getAssignmentRuleWarning(emp, item, d, shift);
         const isHighlighted = state.highlightEmpId === emp.id;
         const isDimmed = state.highlightEmpId && !isHighlighted;
 
@@ -1505,9 +2189,10 @@
               </span>
             </div>
             <div class="w-full text-center sm:text-left text-xs tabular-nums leading-tight mt-0.5 ${isPartial ? 'text-[var(--primary)] font-semibold' : 'text-[var(--muted-foreground)]'}">
-              <span class="sm:hidden">${formatTimeSpan(sp.startH, sp.endH, true)}</span>
+              <span class="sm:hidden">${formatTimeSpan(sp.startH, sp.endH, true)}${ruleWarn ? ' ⚠️' : ''}</span>
               <span class="hidden sm:inline">${formatTimeSpan(sp.startH, sp.endH, false)}</span>
             </div>
+            ${ruleWarn ? `<div class="hidden sm:block text-xs text-[var(--warning)] font-semibold leading-tight mt-0.5 truncate" title="${escapeHtml(ruleWarn)}">${escapeHtml(ruleWarn)}</div>` : ''}
           </button>
         `;
       }).join('');
@@ -1537,10 +2222,127 @@
       return `<div class="space-y-1 sm:space-y-1.5">${leaveHintHtml}${chipsHtml}${vacancyHtml}</div>`;
     }
 
+    function renderAiAdvisorPanel() {
+      const undoBtn = document.getElementById('btn-undo-schedule');
+      if (undoBtn) {
+        const hasUndo = Boolean(state.undoStack && state.undoStack.weekIdx === state.currentWeekIdx);
+        undoBtn.classList.toggle('hidden', !hasUndo);
+      }
+
+      const panel = document.getElementById('ai-advisor-panel');
+      if (!panel) return;
+
+      if (!state.aiAdvisor || state.aiAdvisor.weekIdx !== state.currentWeekIdx) {
+        panel.classList.add('hidden');
+        panel.innerHTML = '';
+        return;
+      }
+
+      const adv = state.aiAdvisor;
+      const week = getWeekInfo(state.currentWeekIdx);
+
+      if (adv.alreadyFullPrompt) {
+        panel.classList.remove('hidden');
+        panel.innerHTML = `
+          <div class="surface-card rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="leading-relaxed">
+              🤖 <strong>目前已保護現有排定人員不動</strong>（全週無空缺）。若想讓系統重新尋找其他排班組合：
+            </div>
+            <div class="flex flex-wrap items-center gap-2 ml-auto">
+              <button type="button" onclick="exploreAlternativeSchedule()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">
+                🎲 重新換一組排班組合
+              </button>
+              <button type="button" onclick="dismissAiAdvisor()" class="px-2.5 py-1.5 rounded-lg surface-subtle font-medium cursor-pointer">
+                保持現狀關閉
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const proposals = adv.proposals || [];
+      const vacDiags = adv.vacancyDiagnoses || [];
+      if (proposals.length === 0 && vacDiags.length === 0) {
+        panel.classList.add('hidden');
+        panel.innerHTML = '';
+        return;
+      }
+
+      const proposalsHtml = proposals.length === 0 ? '' : `
+        <div class="p-3.5 rounded-xl tint-success space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-bold text-sm">💡 AI 彈性調度建議（無須破例，僅微調下列人員即可合法排入）</div>
+            <span class="px-2 py-0.5 rounded-full surface-card font-semibold">其他現有人員保持不動</span>
+          </div>
+          <ul class="space-y-1.5 leading-relaxed">
+            ${proposals.map(p => `<li class="p-2 rounded-lg surface-card">・${escapeHtml(p.summary)}</li>`).join('')}
+          </ul>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="applyElasticProposals()" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">
+              ✓ 同意建議並自動微調
+            </button>
+            <button type="button" onclick="rejectElasticProposals()" class="px-3.5 py-2 rounded-xl surface-card surface-hover font-semibold cursor-pointer">
+              ✕ 不同意（保持現有排定人員完全不動）
+            </button>
+          </div>
+        </div>
+      `;
+
+      const conflictHtml = vacDiags.length === 0 ? '' : `
+        <div class="p-3.5 rounded-xl surface-card space-y-3 text-xs border border-[var(--warning)]">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="space-y-0.5">
+              <div class="font-bold text-sm">⚠️ 尚有 ${vacDiags.length} 個時段因規則衝突未排入（已優先保持現有班表不動）</div>
+              <div class="text-[var(--muted-foreground)]">以下顯示各人員無法排入打中之規則；店長可一鍵無視規則讓 AI 強制排入，或換其他排班組合：</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="forceFillAllVacancies()" class="px-3.5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold cursor-pointer">
+                ⚡ 無視規則，AI 自動強制補齊空缺
+              </button>
+              <button type="button" onclick="exploreAlternativeSchedule()" class="px-3 py-2 rounded-xl surface-subtle surface-hover font-semibold cursor-pointer">
+                🎲 重按換另一組排班組合
+              </button>
+              <button type="button" onclick="dismissAiAdvisor()" class="px-2 py-1.5 rounded-lg surface-subtle text-[var(--muted-foreground)] cursor-pointer" title="關閉提示">✕</button>
+            </div>
+          </div>
+
+          <div class="space-y-2 max-h-[280px] overflow-y-auto pr-0.5">
+            ${vacDiags.map(vd => `
+              <div class="p-2.5 rounded-xl surface-subtle space-y-2">
+                <div class="font-bold">
+                  📌 ${DAY_NAMES[vd.dayIdx]} (${week.dates[vd.dayIdx]}) · ${vd.shift.name}（${formatTimeSpan(vd.startH, vd.endH, false)}）無法直接排入原因：
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  ${vd.empReports.map(r => `
+                    <div class="px-2.5 py-1.5 rounded-lg surface-card flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <span class="font-bold">${escapeHtml(r.emp.name)}</span>
+                        <span class="text-[var(--muted-foreground)] block sm:inline sm:ml-1 leading-snug">打中：${escapeHtml(r.hitSummary)}</span>
+                      </div>
+                      <button type="button"
+                        onclick="forceAssignSingleSlot(${vd.dayIdx}, '${vd.shift.id}', ${vd.startH}, ${vd.endH}, '${r.emp.id}')"
+                        class="px-2 py-1 rounded-md tint-warning font-semibold shrink-0 cursor-pointer">
+                        無視規則排入
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      panel.classList.remove('hidden');
+      panel.innerHTML = `<div class="space-y-2.5">${proposalsHtml}${conflictHtml}</div>`;
+    }
+
     // -------------------------------------------------------------------------
     // TAB 1: Multi-Day Schedule Grid (橫式 / 直式)
     // -------------------------------------------------------------------------
     function renderScheduleWorkspace() {
+      renderAiAdvisorPanel();
       const byShiftBtn = document.getElementById('subview-shift');
       const byEmpBtn = document.getElementById('subview-employee');
       byShiftBtn.className = `px-2.5 sm:px-3 py-1.5 rounded-md font-semibold transition cursor-pointer ${
@@ -2540,6 +3342,7 @@
             currHrs,
             leaveEntry,
             canAssignDirectly: afterUnleave.allowed,
+            canForceAfterUnleave: Boolean(afterUnleave.canForceOverride),
             hardBlockReason: afterUnleave.allowed ? null : afterUnleave.reason
           });
           continue;
@@ -2563,21 +3366,23 @@
         } else {
           otherList.push({
             emp,
+            ruleTitle: evalRes.ruleTitle || '排班限制',
             reason: evalRes.reason,
-            canTempOverride: Boolean(evalRes.canTempOverride)
+            canTempOverride: Boolean(evalRes.canTempOverride),
+            canForceOverride: Boolean(evalRes.canForceOverride)
           });
         }
       }
       eligible.sort((a, b) => a.sortKey - b.sortKey);
 
       const eligibleHtml = eligible.length === 0
-        ? `<div class="p-3 rounded-xl surface-subtle text-xs text-[var(--muted-foreground)]">目前無直接可排人選，可從下方休假或其他人員直接恢復排入。</div>`
+        ? `<div class="p-3 rounded-xl surface-subtle text-xs text-[var(--muted-foreground)]">目前無符合全部規則之直接人選，可從下方查看打中哪條規則並選擇「無視規則排入」。</div>`
         : `<div class="space-y-2">
             ${eligible.map(c => {
               const rMeta = ROLE_META[c.emp.role];
               const actionCall = targetEmp
-                ? `confirmSwap('${targetEmp.id}', '${c.emp.id}', false)`
-                : `confirmFill('${c.emp.id}', false)`;
+                ? `confirmSwap('${targetEmp.id}', '${c.emp.id}', false, false)`
+                : `confirmFill('${c.emp.id}', false, false)`;
               return `
                 <button type="button" onclick="${actionCall}"
                   class="w-full min-h-[50px] p-3 rounded-xl chip-person ${rMeta.edgeClass} flex items-center justify-between gap-2 text-left text-xs cursor-pointer transition">
@@ -2605,22 +3410,31 @@
             ${onLeaveList.map(item => {
               const rMeta = ROLE_META[item.emp.role];
               const statusTag = item.leaveEntry.type === 'wish' ? '希望休' : '已排休';
-              const directBtn = item.canAssignDirectly
-                ? `<button type="button" onclick="unleaveAndActInModal('${item.emp.id}', ${dayIdx}, true)"
+              let directBtn = `<span class="text-[var(--muted-foreground)]">${escapeHtml(item.hardBlockReason || '時段重疊')}</span>`;
+              if (item.canAssignDirectly) {
+                directBtn = `<button type="button" onclick="unleaveAndActInModal('${item.emp.id}', ${dayIdx}, true, false)"
                      class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">
                      取消休假並${actionVerb}
-                   </button>`
-                : `<span class="text-[var(--muted-foreground)]">${escapeHtml(item.hardBlockReason)}</span>`;
+                   </button>`;
+              } else if (item.canForceAfterUnleave) {
+                directBtn = `<button type="button" onclick="unleaveAndActInModal('${item.emp.id}', ${dayIdx}, true, true)"
+                     class="px-2.5 py-1.5 rounded-lg tint-warning font-semibold cursor-pointer">
+                     銷假並無視規則${actionVerb}
+                   </button>`;
+              }
 
               return `
                 <div class="p-2.5 rounded-xl surface-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="w-2 h-2 rounded-full shrink-0 ${rMeta.dotClass}"></span>
-                    <span class="font-semibold">${escapeHtml(item.emp.name)}</span>
-                    <span class="px-1.5 py-0.2 rounded surface-card text-[var(--muted-foreground)]">${statusTag}</span>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full shrink-0 ${rMeta.dotClass}"></span>
+                      <span class="font-semibold">${escapeHtml(item.emp.name)}</span>
+                      <span class="px-1.5 py-0.2 rounded surface-card text-[var(--muted-foreground)]">${statusTag}</span>
+                    </div>
+                    ${item.hardBlockReason ? `<div class="text-[var(--muted-foreground)] mt-0.5">同時打中：${escapeHtml(item.hardBlockReason)}</div>` : ''}
                   </div>
                   <div class="flex items-center gap-1.5 ml-auto">
-                    <button type="button" onclick="unleaveAndActInModal('${item.emp.id}', ${dayIdx}, false)"
+                    <button type="button" onclick="unleaveAndActInModal('${item.emp.id}', ${dayIdx}, false, false)"
                       class="px-2.5 py-1.5 rounded-lg surface-card surface-hover font-medium cursor-pointer">
                       僅取消休假
                     </button>
@@ -2634,24 +3448,31 @@
       `;
 
       const otherHtml = otherList.length === 0 ? '' : `
-        <details class="pt-2 border-t border-[var(--card-border)] text-xs">
-          <summary class="cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)] py-1.5 select-none">
-            ▸ 其他不可排人員與原因（${otherList.length} 人）
+        <details open class="pt-2 border-t border-[var(--card-border)] text-xs">
+          <summary class="cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)] py-1.5 font-semibold select-none">
+            ▾ 打中規則限制人員與原因（${otherList.length} 人，店長可選擇無視規則排入）
           </summary>
           <div class="mt-2 space-y-1.5">
             ${otherList.map(b => {
-              const tempAction = b.canTempOverride
-                ? (targetEmp ? `confirmSwap('${targetEmp.id}', '${b.emp.id}', true)` : `confirmFill('${b.emp.id}', true)`)
-                : '';
+              let overrideBtnHtml = `<span class="text-[var(--muted-foreground)] shrink-0">時段重疊</span>`;
+              if (b.canTempOverride) {
+                const act = targetEmp
+                  ? `confirmSwap('${targetEmp.id}', '${b.emp.id}', true, false)`
+                  : `confirmFill('${b.emp.id}', true, false)`;
+                overrideBtnHtml = `<button type="button" onclick="${act}" class="px-2.5 py-1.5 rounded-md surface-card surface-hover font-semibold shrink-0 cursor-pointer">臨時${actionVerb}</button>`;
+              } else if (b.canForceOverride) {
+                const forceAct = targetEmp
+                  ? `confirmSwap('${targetEmp.id}', '${b.emp.id}', true, true)`
+                  : `confirmFill('${b.emp.id}', true, true)`;
+                overrideBtnHtml = `<button type="button" onclick="${forceAct}" class="px-2.5 py-1.5 rounded-md tint-warning font-semibold shrink-0 cursor-pointer">無視規則${actionVerb}</button>`;
+              }
               return `
                 <div class="px-3 py-2 rounded-lg surface-subtle flex items-center justify-between gap-2">
-                  <div>
-                    <span class="font-medium">${escapeHtml(b.emp.name)}</span>
-                    <span class="text-[var(--muted-foreground)] ml-1.5">${escapeHtml(b.reason)}</span>
+                  <div class="min-w-0">
+                    <span class="font-bold">${escapeHtml(b.emp.name)}</span>
+                    <span class="text-[var(--muted-foreground)] block sm:inline sm:ml-1.5">【${escapeHtml(b.ruleTitle)}】${escapeHtml(b.reason)}</span>
                   </div>
-                  ${b.canTempOverride
-                    ? `<button type="button" onclick="${tempAction}" class="px-2.5 py-1 rounded-md surface-card surface-hover font-semibold shrink-0 cursor-pointer">臨時${actionVerb}</button>`
-                    : `<span class="text-[var(--muted-foreground)] shrink-0">不可排</span>`}
+                  ${overrideBtnHtml}
                 </div>
               `;
             }).join('')}
@@ -2676,7 +3497,7 @@
       delete emp.leaveMap[iso];
     }
 
-    function unleaveAndActInModal(empId, dayIdx, alsoAssign) {
+    function unleaveAndActInModal(empId, dayIdx, alsoAssign, forceRules = false) {
       const emp = getEmployeeById(empId);
       if (!emp) return;
       clearEmpLeaveOnDay(emp, dayIdx);
@@ -2690,13 +3511,13 @@
 
       const { targetEmpId } = state.activeSwapCtx;
       if (targetEmpId) {
-        confirmSwap(targetEmpId, empId, true);
+        confirmSwap(targetEmpId, empId, true, forceRules);
       } else {
-        confirmFill(empId, true);
+        confirmFill(empId, true, forceRules);
       }
     }
 
-    function confirmSwap(oldEmpId, newEmpId, allowTempPref = false) {
+    function confirmSwap(oldEmpId, newEmpId, allowTempPref = false, forceAll = false) {
       if (!state.activeSwapCtx) return;
       const { dayIdx, shiftId } = state.activeSwapCtx;
       const shift = getShiftById(shiftId);
@@ -2711,11 +3532,14 @@
       const sp = getAssignmentSpan(cell[idx], shift);
       const check = evaluateCandidate(newEmp, dayIdx, shift, state.currentWeekIdx, {
         ignorePref: allowTempPref,
+        forceAllRules: forceAll,
+        ignoreLeave: forceAll,
         startH: sp.startH,
         endH: sp.endH
       });
       if (!check.allowed) return;
 
+      saveUndoSnapshot(state.currentWeekIdx);
       const isPartial = sp.startH !== shift.start || sp.endH !== shift.end;
       cell[idx] = { empId: newEmpId, locked: isPartial || Boolean(cell[idx].locked), startH: sp.startH, endH: sp.endH };
       cell.sort((a, b) => (a.startH ?? shift.start) - (b.startH ?? shift.start));
@@ -2726,7 +3550,7 @@
       showToast(`已將${DAY_NAMES[dayIdx]}${shift.name}（${formatTimeSpan(sp.startH, sp.endH, false)}）「${oldEmp ? oldEmp.name : ''}」換為「${newEmp.name}」。`, 'success');
     }
 
-    function confirmFill(newEmpId, allowTempPref = false) {
+    function confirmFill(newEmpId, allowTempPref = false, forceAll = false) {
       if (!state.activeSwapCtx) return;
       const { dayIdx, shiftId } = state.activeSwapCtx;
       const shift = getShiftById(shiftId);
@@ -2739,17 +3563,25 @@
       if (!canCellAcceptSegment(dayIdx, shift, segStartH, segEndH)) return;
       const check = evaluateCandidate(newEmp, dayIdx, shift, state.currentWeekIdx, {
         ignorePref: allowTempPref,
+        forceAllRules: forceAll,
+        ignoreLeave: forceAll,
         startH: segStartH,
         endH: segEndH
       });
       if (!check.allowed) return;
 
+      saveUndoSnapshot(state.currentWeekIdx);
       const cell = getCellAssignments(dayIdx, shiftId);
       const isPartial = segStartH !== shift.start || segEndH !== shift.end;
       cell.push({ empId: newEmpId, locked: isPartial, startH: segStartH, endH: segEndH });
       cell.sort((a, b) => (a.startH ?? shift.start) - (b.startH ?? shift.start));
 
       saveStateToStorage();
+      if (state.aiAdvisor && state.aiAdvisor.weekIdx === state.currentWeekIdx) {
+        const remWeekStats = computeWeekStats(state.currentWeekIdx);
+        if (remWeekStats.missingSlots === 0) state.aiAdvisor = null;
+        else state.aiAdvisor.vacancyDiagnoses = diagnoseUnfilledVacancies(state.currentWeekIdx);
+      }
       const remSegs = getShiftMissingSegments(dayIdx, shift);
       if (remSegs.length === 0) {
         closeModal('assign-modal');
@@ -3154,18 +3986,15 @@
       closeModal('employee-form-modal');
 
       if (autoReschedule) {
+        const focusId = targetEmp ? targetEmp.id : null;
         for (const wKey of Object.keys(state.schedulesByWeek)) {
-          runSmartSchedule(true, Number(wKey));
+          const wNum = Number(wKey);
+          if (wNum !== state.currentWeekIdx) {
+            runSmartSchedule(true, wNum, { prioritizeEmpId: focusId });
+          }
         }
-        runSmartSchedule(true, state.currentWeekIdx);
         state.activeTab = 'schedule';
-        renderAll();
-        showToast(
-          isNew
-            ? `✨ 已新增新人「${name}」，並依其排休與班別限制同步完成一鍵排班！`
-            : `✨ 已更新「${name}」資料，並依最新排休與限制重新完成一鍵排班！`,
-          'success'
-        );
+        runSmartSchedule(false, state.currentWeekIdx, { prioritizeEmpId: focusId });
       } else {
         renderAll();
         showToast(`已儲存「${name}」資料（姓名與屬性已記憶保存）。`, 'success');
@@ -3178,7 +4007,7 @@
       state.pendingResignEmpId = empId;
       document.getElementById('resign-modal-title').textContent = `確認將「${emp.name}」設為離職移除？`;
       document.getElementById('resign-modal-desc').textContent =
-        `移除後將清除「${emp.name}」在名單與各週班表中的排班紀錄。建議選擇「確認離職並立即 AI 重排補位」，讓系統自動由在職人員依規則補齊空缺。`;
+        `移除後將清除「${emp.name}」在名單與各週班表中的排班紀錄，其他現有人員排班保持不動。建議選擇「確認離職並立即 AI 補齊空缺」。`;
       document.getElementById('resign-modal').classList.remove('hidden');
     }
 
@@ -3195,6 +4024,7 @@
       const emp = getEmployeeById(id);
       const removedName = emp ? emp.name : '';
 
+      saveUndoSnapshot(state.currentWeekIdx);
       state.employees = state.employees.filter(e => e.id !== id);
       state.leavePlans = state.leavePlans.filter(p => p.empId !== id);
       if (state.highlightEmpId === id) state.highlightEmpId = null;
@@ -3212,38 +4042,28 @@
 
       if (autoReschedule) {
         for (const wKey of Object.keys(state.schedulesByWeek)) {
-          runSmartSchedule(true, Number(wKey));
+          const wNum = Number(wKey);
+          if (wNum !== state.currentWeekIdx) {
+            runSmartSchedule(true, wNum);
+          }
         }
-        runSmartSchedule(true, state.currentWeekIdx);
         state.activeTab = 'schedule';
-        renderAll();
-        const stats = computeWeekStats();
-        showToast(
-          stats.missingSlots === 0
-            ? `✨ 已將「${removedName}」離職移除，並由在職人員自動重新排滿全週班表！`
-            : `已將「${removedName}」移除並重排班表（目前在職人力尚有 ${stats.missingSlots} 個空缺，建議新增新人或調整休假）。`,
-          stats.missingSlots === 0 ? 'success' : 'warning'
-        );
+        runSmartSchedule(false, state.currentWeekIdx);
       } else {
         renderAll();
-        showToast(`已將「${removedName}」從在職名單移除。`, 'info');
+        showToast(`已將「${removedName}」從在職名單移除（其他現有人員班表保持不動）。`, 'info');
       }
     }
 
     function syncStaffAndReschedule() {
       for (const wKey of Object.keys(state.schedulesByWeek)) {
-        runSmartSchedule(true, Number(wKey));
+        const wNum = Number(wKey);
+        if (wNum !== state.currentWeekIdx) {
+          runSmartSchedule(true, wNum);
+        }
       }
-      runSmartSchedule(true, state.currentWeekIdx);
       state.activeTab = 'schedule';
-      renderAll();
-      const stats = computeWeekStats();
-      showToast(
-        stats.missingSlots === 0
-          ? '✨ 已依最新人員名單、排休與班別限制同步完成一鍵排班！'
-          : `已同步重新排班（尚缺 ${stats.missingSlots} 人次，可點「＋」手動微調）。`,
-        stats.missingSlots === 0 ? 'success' : 'warning'
-      );
+      runSmartSchedule(false, state.currentWeekIdx);
     }
 
     // =========================================================================
