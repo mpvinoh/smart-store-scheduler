@@ -1,0 +1,3902 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>超商智慧排班系統</title>
+  <meta name="description" content="超商店長智慧排班系統：支援橫式與直式整週班表、上週上月工時對照、未來單日與連休預排規劃，以及單日8小時上限保護。" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="超商排班" />
+  <style>
+    :root {
+      --background: #f5f7fa;
+      --content: #f5f7fa;
+      --card: #ffffff;
+      --sidebar: #eef1f6;
+      --border: #dcdfe6;
+      --card-border: #e5e8ef;
+      --foreground: #111827;
+      --muted-foreground: #5b6475;
+      --placeholder: #9ca3af;
+      --primary: #0f766e;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #1e293b;
+      --accent: #0f766e;
+      --link: #0f766e;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #0f766e;
+      --chart-2: #2563eb;
+      --chart-3: #7c3aed;
+      --chart-4: #d97706;
+      --chart-5: #ec4899;
+      --chart-6: #0891b2;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0f141c;
+        --content: #0f141c;
+        --card: #18202c;
+        --sidebar: #131a24;
+        --border: #2a3547;
+        --card-border: #242f40;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --placeholder: #64748b;
+        --primary: #14b8a6;
+        --primary-foreground: #042f2e;
+        --secondary: #1e293b;
+        --secondary-foreground: #f1f5f9;
+        --accent: #14b8a6;
+        --link: #2dd4bf;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --error: #f87171;
+        --chart-1: #14b8a6;
+        --chart-2: #60a5fa;
+        --chart-3: #a78bfa;
+        --chart-4: #fbbf24;
+        --chart-5: #f472b6;
+        --chart-6: #22d3ee;
+      }
+    }
+
+    .surface-card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+    }
+    .surface-subtle {
+      background-color: color-mix(in srgb, var(--foreground) 4%, var(--card));
+      border: 1px solid var(--card-border);
+    }
+    .surface-hover:hover {
+      background-color: color-mix(in srgb, var(--foreground) 7%, var(--card));
+    }
+
+    /* Role Accent Left Borders */
+    .role-edge-ft { border-left: 3px solid var(--primary); }
+    .role-edge-pt { border-left: 3px solid var(--chart-2); }
+    .role-edge-st { border-left: 3px solid var(--chart-4); }
+
+    .dot-ft { background-color: var(--primary); }
+    .dot-pt { background-color: var(--chart-2); }
+    .dot-st { background-color: var(--chart-4); }
+
+    .badge-ft {
+      background-color: color-mix(in srgb, var(--primary) 14%, transparent);
+      color: var(--foreground);
+    }
+    .badge-pt {
+      background-color: color-mix(in srgb, var(--chart-2) 16%, transparent);
+      color: var(--foreground);
+    }
+    .badge-st {
+      background-color: color-mix(in srgb, var(--chart-4) 18%, transparent);
+      color: var(--foreground);
+    }
+
+    .chip-person {
+      background-color: color-mix(in srgb, var(--foreground) 4.5%, var(--card));
+      border-top: 1px solid var(--card-border);
+      border-right: 1px solid var(--card-border);
+      border-bottom: 1px solid var(--card-border);
+    }
+    .chip-person:hover {
+      background-color: color-mix(in srgb, var(--primary) 12%, var(--card));
+    }
+    .chip-person-highlight {
+      background-color: color-mix(in srgb, var(--primary) 20%, var(--card));
+      border-top: 1px solid var(--primary);
+      border-right: 1px solid var(--primary);
+      border-bottom: 1px solid var(--primary);
+    }
+
+    .tint-success {
+      background-color: color-mix(in srgb, var(--success) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--success) 36%, transparent);
+    }
+    .tint-warning {
+      background-color: color-mix(in srgb, var(--warning) 16%, transparent);
+      border: 1px solid color-mix(in srgb, var(--warning) 42%, transparent);
+    }
+    .tint-error {
+      background-color: color-mix(in srgb, var(--error) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--error) 40%, transparent);
+    }
+    .tint-dayoff {
+      background-color: color-mix(in srgb, var(--foreground) 6%, transparent);
+      border: 1px dashed color-mix(in srgb, var(--muted-foreground) 42%, transparent);
+    }
+
+    .modal-backdrop {
+      background-color: color-mix(in srgb, var(--background) 72%, rgba(0, 0, 0, 0.45));
+      backdrop-filter: blur(3px);
+    }
+
+    details > summary {
+      list-style: none;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app" class="max-w-6xl mx-auto px-2 sm:px-5 lg:px-6 py-3 sm:py-5 space-y-3">
+
+    <!-- =================================================================== -->
+    <!-- Clean Responsive Header (Supports Multi-Week Forward Planning)      -->
+    <!-- =================================================================== -->
+    <header class="space-y-2 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-3 px-0.5">
+      <div class="flex items-center justify-between sm:justify-start gap-2">
+        <h1 class="text-base sm:text-lg font-bold tracking-tight whitespace-nowrap">超商智慧排班</h1>
+
+        <!-- Desktop Week Switcher -->
+        <div class="hidden sm:inline-flex items-center surface-card rounded-lg px-1 py-0.5 text-xs">
+          <button id="btn-prev-week-desk" type="button" onclick="changeWeek(-1)" class="px-2 py-1 rounded hover:opacity-75 cursor-pointer" title="上一週">◀</button>
+          <span id="week-label-desk" class="px-2 font-semibold tabular-nums whitespace-nowrap">11/30 – 12/06（本週）</span>
+          <button id="btn-next-week-desk" type="button" onclick="changeWeek(1)" class="px-2 py-1 rounded hover:opacity-75 cursor-pointer" title="下一週">▶</button>
+        </div>
+        <button id="btn-back-current-desk" type="button" onclick="jumpToWeekOffset(0)" class="hidden text-xs px-2 py-1 rounded-md surface-subtle hover:text-[var(--primary)] font-medium cursor-pointer">
+          回本週
+        </button>
+
+        <!-- Mobile Top-Right Compact Utilities -->
+        <div class="flex sm:hidden items-center gap-1">
+          <button id="btn-cloud-mob" type="button" onclick="openCloudModal()" class="px-2 py-1.5 rounded-lg surface-card text-xs font-semibold cursor-pointer">
+            ☁️ 同步
+          </button>
+          <button id="btn-toggle-details-mob" type="button" onclick="toggleShowDetails()" class="px-2 py-1.5 rounded-lg text-xs font-medium surface-subtle text-[var(--muted-foreground)] cursor-pointer">
+            細節
+          </button>
+          <button type="button" onclick="openExportModal()" class="px-2 py-1.5 rounded-lg surface-card text-xs font-medium cursor-pointer">
+            匯出
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Mobile Week Switcher -->
+        <div class="flex sm:hidden flex-1 items-center justify-between surface-card rounded-xl px-1.5 min-h-[40px] text-xs">
+          <button id="btn-prev-week-mob" type="button" onclick="changeWeek(-1)" class="w-8 h-8 rounded-lg flex items-center justify-center surface-hover cursor-pointer">◀</button>
+          <div class="flex items-center gap-1.5">
+            <span id="week-label-mob" class="font-semibold tabular-nums">11/30 – 12/06（本週）</span>
+            <button id="btn-back-current-mob" type="button" onclick="jumpToWeekOffset(0)" class="hidden px-1.5 py-0.5 rounded surface-subtle text-xs cursor-pointer">回本週</button>
+          </div>
+          <button id="btn-next-week-mob" type="button" onclick="changeWeek(1)" class="w-8 h-8 rounded-lg flex items-center justify-center surface-hover cursor-pointer">▶</button>
+        </div>
+
+        <!-- Primary AI CTA -->
+        <button id="btn-auto-schedule" type="button" onclick="runSmartSchedule()" class="min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-xl sm:rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:opacity-90 active:scale-[0.99] transition cursor-pointer shrink-0">
+          <span>✨ AI 一鍵排班</span>
+        </button>
+
+        <!-- Desktop Utilities -->
+        <div class="hidden sm:flex items-center gap-1.5">
+          <button id="btn-cloud-desk" type="button" onclick="openCloudModal()" class="px-3 py-2 rounded-lg surface-card surface-hover text-xs font-semibold cursor-pointer">
+            ☁️ 雲端同步／分享
+          </button>
+          <button id="btn-export-line" type="button" onclick="openExportModal()" class="px-3 py-2 rounded-lg surface-card surface-hover text-xs font-medium cursor-pointer">
+            匯出班表
+          </button>
+          <button id="btn-clear-week" type="button" onclick="clearUnlockedSchedule()" class="px-2.5 py-2 rounded-lg surface-card surface-hover text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+            清空
+          </button>
+          <button id="btn-toggle-details-desk" type="button" onclick="toggleShowDetails()" class="px-2.5 py-2 rounded-lg text-xs font-medium transition cursor-pointer surface-subtle text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            顯示細節
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Optional Collapsible Rule Details Strip (Default = HIDDEN!) -->
+    <div id="details-info-strip" class="hidden surface-subtle rounded-xl px-3.5 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[var(--muted-foreground)]">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span>☀️ 早班 07:00–15:00（8h・2人）</span>
+        <span>🌆 晚班 15:00–23:00（8h・平2人／六日固定1人）</span>
+        <span>🌙 大夜 23:00–07:00（8h・1人）</span>
+        <span>🔒 單日上限 8h</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full dot-ft"></span>全職</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full dot-pt"></span>兼職</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full dot-st"></span>工讀生</span>
+      </div>
+    </div>
+
+    <!-- Subtle Feedback Toast -->
+    <div id="toast-banner" class="hidden rounded-xl px-3.5 py-2 text-xs flex items-center justify-between gap-3">
+      <span id="toast-message" class="font-medium leading-snug"></span>
+      <button type="button" onclick="hideToast()" class="text-xs px-1.5 py-0.5 opacity-75 hover:opacity-100 shrink-0 cursor-pointer">✕</button>
+    </div>
+
+    <!-- Primary Navigation Tabs -->
+    <nav class="flex items-center justify-between border-b border-[var(--border)]">
+      <div class="grid grid-cols-3 sm:flex sm:items-center w-full sm:w-auto gap-0.5 sm:gap-1">
+        <button id="tab-btn-schedule" type="button" onclick="switchTab('schedule')" class="py-2 sm:px-4 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer flex items-center justify-center gap-1.5">
+          <span>班表</span>
+          <span id="tab-badge-gaps" class="hidden text-xs px-1.5 py-0.2 rounded-full tint-error"></span>
+        </button>
+        <button id="tab-btn-history" type="button" onclick="switchTab('history')" class="py-2 sm:px-4 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer flex items-center justify-center gap-1">
+          <span>工時紀錄</span>
+        </button>
+        <button id="tab-btn-staff" type="button" onclick="switchTab('staff')" class="py-2 sm:px-4 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer flex items-center justify-center gap-1.5">
+          <span>人員與請假</span>
+          <span id="tab-badge-leave" class="hidden sm:inline-block text-xs px-1.5 py-0.2 rounded surface-subtle text-[var(--muted-foreground)]"></span>
+        </button>
+      </div>
+
+      <div id="schedule-quick-status" class="hidden sm:flex items-center gap-2 text-xs text-[var(--muted-foreground)] pb-1"></div>
+    </nav>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: Multi-Day Schedule Workspace (橫式 / 直式 + 整週 / 平日五天) -->
+    <!-- =================================================================== -->
+    <main id="view-schedule" class="space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <div class="inline-flex rounded-lg surface-subtle p-0.5">
+            <button id="subview-shift" type="button" onclick="setScheduleViewMode('by_shift')" class="px-2.5 sm:px-3 py-1.5 rounded-md font-semibold transition cursor-pointer">
+              依班別
+            </button>
+            <button id="subview-employee" type="button" onclick="setScheduleViewMode('by_employee')" class="px-2.5 sm:px-3 py-1.5 rounded-md font-semibold transition cursor-pointer">
+              依員工
+            </button>
+          </div>
+
+          <div class="inline-flex rounded-lg surface-subtle p-0.5">
+            <button id="orient-horizontal" type="button" onclick="setOrientation('horizontal')" class="px-2.5 py-1.5 rounded-md font-semibold transition cursor-pointer">
+              ↔ 橫式
+            </button>
+            <button id="orient-vertical" type="button" onclick="setOrientation('vertical')" class="px-2.5 py-1.5 rounded-md font-semibold transition cursor-pointer">
+              ↕ 直式
+            </button>
+          </div>
+        </div>
+
+        <div class="inline-flex rounded-lg surface-subtle p-0.5">
+          <button id="range-all" type="button" onclick="setDayRange('all')" class="px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer">
+            整週
+          </button>
+          <button id="range-weekday" type="button" onclick="setDayRange('weekday')" class="px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer">
+            一～五
+          </button>
+          <button id="range-weekend" type="button" onclick="setDayRange('weekend')" class="px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer">
+            六～日
+          </button>
+        </div>
+      </div>
+
+      <!-- Instant Person Highlight Filter Bar -->
+      <div id="person-highlight-bar" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-0.5 text-xs"></div>
+
+      <!-- Focused Person Summary Banner -->
+      <div id="person-focus-summary" class="hidden surface-subtle rounded-xl px-3.5 py-2 text-xs flex flex-wrap items-center justify-between gap-2"></div>
+
+      <!-- Unified Multi-Day Schedule Table -->
+      <div id="schedule-grid-container" class="surface-card rounded-xl overflow-hidden"></div>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: Historical Hours Comparison (Mobile Cards + Desktop Table)   -->
+    <!-- =================================================================== -->
+    <section id="view-history" class="hidden space-y-3">
+      <div id="history-summary-bar" class="surface-card rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs"></div>
+
+      <div id="history-mobile-cards" class="md:hidden space-y-2.5"></div>
+
+      <div class="hidden md:block surface-card rounded-xl overflow-hidden">
+        <table class="w-full border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-[var(--border)] surface-subtle text-xs text-[var(--muted-foreground)]">
+              <th class="text-left p-3.5 font-semibold">員工</th>
+              <th class="text-right p-3.5 font-semibold">上月總時數（週均）</th>
+              <th class="text-right p-3.5 font-semibold" id="th-last-week">上週時數</th>
+              <th class="text-right p-3.5 font-semibold text-[var(--foreground)]">該週排定時數</th>
+              <th class="text-left p-3.5 font-semibold">與前一週比較 ／ 彈性說明</th>
+            </tr>
+          </thead>
+          <tbody id="history-table-body"></tbody>
+        </table>
+      </div>
+
+      <p class="text-xs text-[var(--muted-foreground)] px-1 leading-relaxed">
+        💡 當某週請假或連休人數較多時，AI 會在符合基礎規則（單日最多 8h、週末晚班 1 人、不衝突）下，自動讓可出勤人員彈性多支援班次（+8h）。
+      </p>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: Staff Management (新人/改名/離職/限制) + Leave & Future Plans -->
+    <!-- =================================================================== -->
+    <section id="view-staff" class="hidden space-y-4">
+
+      <!-- Top Roster Action Bar: Add New Hire + Backup/Restore + Sync & Auto-Schedule -->
+      <div class="surface-card rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="text-xs space-y-0.5">
+          <div class="font-bold text-sm" id="roster-count-summary">門市在職名單</div>
+          <div class="text-[var(--muted-foreground)]">異動會自動記憶於本機瀏覽器；亦可點「備份／還原」跨裝置同步或提供給 AI 寫入預設名單</div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-add-employee" type="button" onclick="openAddEmployeeModal()" class="px-3 py-2 rounded-lg surface-subtle surface-hover text-xs font-bold cursor-pointer">
+            ＋ 新增新人
+          </button>
+          <button type="button" onclick="openRosterBackupModal()" class="px-3 py-2 rounded-lg surface-subtle surface-hover text-xs font-medium cursor-pointer" title="複製或還原人員名單與屬性設定">
+            💾 備份／還原名單
+          </button>
+          <button type="button" onclick="syncStaffAndReschedule()" class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+            ✨ 依最新名單與休假重排班表
+          </button>
+        </div>
+      </div>
+
+      <!-- Employee Roster & Current Week Leave Cards -->
+      <div class="space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-0.5 text-xs">
+          <div>
+            <span class="font-bold" id="staff-week-heading">各員資料與當週休假</span>
+            <span class="text-[var(--muted-foreground)] ml-1">（點星期切換休假｜點「✎ 編輯」改名與限制）</span>
+          </div>
+        </div>
+
+        <div id="staff-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- Future Single-Day & Consecutive Leave Planning Overview -->
+      <div class="surface-card rounded-xl p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm sm:text-base font-bold">📅 未來預排休／連休規劃清單</h2>
+              <span id="future-plans-badge" class="text-xs px-2 py-0.5 rounded-full surface-subtle text-[var(--muted-foreground)]"></span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+              提早登記未來單日或連休（希望休／已排休），店長可提前數週至一個月掌握人力，AI 排該週時自動避開
+            </p>
+          </div>
+
+          <button type="button" onclick="openFutureLeaveModal(null)" class="px-3.5 py-2 rounded-lg surface-subtle surface-hover text-xs font-bold transition cursor-pointer shrink-0">
+            ＋ 登記未來休假／連休
+          </button>
+        </div>
+
+        <div id="future-overlap-alert" class="hidden rounded-lg px-3 py-2 text-xs tint-warning"></div>
+        <div id="future-plans-list" class="space-y-2"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: In-Place Swap / Assign / Unleave Modal                       -->
+  <!-- ===================================================================== -->
+  <div id="assign-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'assign-modal')">
+    <div class="surface-card w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[86vh] flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+      <div id="assign-modal-header" class="p-4 border-b border-[var(--card-border)] flex items-start justify-between gap-2"></div>
+      <div id="assign-modal-body" class="p-4 overflow-y-auto space-y-3 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: Employee Day Quick Action Modal                              -->
+  <!-- ===================================================================== -->
+  <div id="emp-day-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'emp-day-modal')">
+    <div class="surface-card w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[85vh] flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+      <div id="emp-day-modal-header" class="p-4 border-b border-[var(--card-border)] flex items-center justify-between gap-2"></div>
+      <div id="emp-day-modal-body" class="p-4 overflow-y-auto space-y-2.5 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: Add Future Single-Day or Consecutive Leave Plan Modal        -->
+  <!-- ===================================================================== -->
+  <div id="future-leave-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'future-leave-modal')">
+    <div class="surface-card w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="p-4 border-b border-[var(--card-border)] flex items-center justify-between">
+        <h3 class="text-sm sm:text-base font-bold">📅 登記預排休／連休</h3>
+        <button type="button" onclick="closeModal('future-leave-modal')" class="w-8 h-8 rounded-lg surface-subtle flex items-center justify-center text-xs cursor-pointer">✕</button>
+      </div>
+
+      <form onsubmit="submitFutureLeaveForm(event)" class="p-4 space-y-3.5 text-xs sm:text-sm">
+        <div>
+          <label for="fl-emp-id" class="block font-semibold mb-1">選擇員工</label>
+          <select id="fl-emp-id" class="w-full px-3 py-2.5 rounded-xl surface-subtle text-[var(--foreground)] font-medium"></select>
+        </div>
+
+        <div>
+          <span class="block font-semibold mb-1">休假型態</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="fl-mode-single" onclick="setFutureLeaveMode('single')" class="py-2 rounded-xl font-semibold cursor-pointer transition">
+              單日休假
+            </button>
+            <button type="button" id="fl-mode-range" onclick="setFutureLeaveMode('range')" class="py-2 rounded-xl font-semibold cursor-pointer transition">
+              連續休假（多天）
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="fl-start-date" id="fl-start-label" class="block font-semibold mb-1">休假日期</label>
+            <input id="fl-start-date" type="date" required onchange="onFutureDateChange()" class="w-full px-3 py-2.5 rounded-xl surface-subtle text-[var(--foreground)] tabular-nums" />
+          </div>
+          <div id="fl-end-wrap" class="hidden">
+            <label for="fl-end-date" class="block font-semibold mb-1">結束日期</label>
+            <input id="fl-end-date" type="date" onchange="onFutureDateChange()" class="w-full px-3 py-2.5 rounded-xl surface-subtle text-[var(--foreground)] tabular-nums" />
+          </div>
+        </div>
+
+        <div id="fl-days-preview" class="px-3 py-2 rounded-xl surface-subtle text-xs text-[var(--muted-foreground)]"></div>
+
+        <div>
+          <span class="block font-semibold mb-1">假別狀態</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="fl-type-wish" onclick="setFutureLeaveType('wish')" class="py-2 rounded-xl font-semibold cursor-pointer transition">
+              希望排休（待確認）
+            </button>
+            <button type="button" id="fl-type-confirmed" onclick="setFutureLeaveType('confirmed')" class="py-2 rounded-xl font-semibold cursor-pointer transition">
+              已確定排休
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label for="fl-note" class="block font-semibold mb-1">備註（選填）</label>
+          <input id="fl-note" type="text" maxlength="24" placeholder="例如：返鄉、出國連休、學校考試（可留空）" class="w-full px-3 py-2.5 rounded-xl surface-subtle text-[var(--foreground)]" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-[var(--card-border)]">
+          <button type="button" onclick="closeModal('future-leave-modal')" class="px-4 py-2.5 rounded-xl surface-subtle text-xs font-semibold cursor-pointer">取消</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">儲存預休</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: Add New Hire / Edit Employee (Name, Role, Limits, Leave)     -->
+  <!-- ===================================================================== -->
+  <div id="employee-form-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'employee-form-modal')">
+    <div class="surface-card w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="p-4 border-b border-[var(--card-border)] flex items-center justify-between">
+        <h3 id="emp-form-title" class="text-sm sm:text-base font-bold">新增新人</h3>
+        <button type="button" onclick="closeModal('employee-form-modal')" class="w-8 h-8 rounded-lg surface-subtle flex items-center justify-center text-xs cursor-pointer">✕</button>
+      </div>
+      <form id="employee-form" onsubmit="submitEmployeeForm(event, false)" class="p-4 space-y-3.5 text-xs sm:text-sm">
+        <input type="hidden" id="emp-form-id" value="" />
+        <div>
+          <label for="emp-form-name" class="block font-semibold mb-1">員工姓名（可直接修改名字，全班表即時同步）</label>
+          <input id="emp-form-name" type="text" required maxlength="16" placeholder="請輸入姓名，例如：王小明" class="w-full px-3 py-2.5 rounded-xl surface-subtle text-[var(--foreground)] font-medium" />
+        </div>
+
+        <div>
+          <label class="block font-semibold mb-1">身分屬性</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="selectFormRole('ft')" data-role="ft" class="emp-role-opt py-2 rounded-xl text-center font-semibold cursor-pointer transition">全職</button>
+            <button type="button" onclick="selectFormRole('pt')" data-role="pt" class="emp-role-opt py-2 rounded-xl text-center font-semibold cursor-pointer transition">兼職</button>
+            <button type="button" onclick="selectFormRole('st')" data-role="st" class="emp-role-opt py-2 rounded-xl text-center font-semibold cursor-pointer transition">工讀生</button>
+          </div>
+        </div>
+
+        <div>
+          <span class="block font-semibold mb-1.5">可配合班別限制（勾選可排之班段）</span>
+          <div id="emp-form-shifts" class="grid grid-cols-3 gap-2"></div>
+        </div>
+
+        <label class="flex items-center gap-2.5 p-2.5 rounded-xl surface-subtle cursor-pointer">
+          <input id="emp-form-weekday-no-morning" type="checkbox" class="accent-[var(--primary)] w-4 h-4 shrink-0" />
+          <span class="text-xs leading-snug">平日白天上課／不排早班（週一～五僅排晚班，週末可排早晚班）</span>
+        </label>
+
+        <!-- Direct Current-Week Leave Picker inside Add/Edit Modal! -->
+        <div>
+          <span id="emp-form-week-leave-label" class="block font-semibold mb-1.5">當週排休設定（點選即標記休假）</span>
+          <div id="emp-form-week-days" class="grid grid-cols-7 gap-1.5"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="emp-form-habit" class="block font-semibold mb-1">平常習慣週時數</label>
+            <select id="emp-form-habit" class="w-full px-2.5 py-2 rounded-xl surface-subtle text-[var(--foreground)] text-xs">
+              <option value="16">16h / 週（2班）</option>
+              <option value="24">24h / 週（3班）</option>
+              <option value="32">32h / 週（4班）</option>
+              <option value="40" selected>40h / 週（5班）</option>
+            </select>
+          </div>
+          <div>
+            <label for="emp-form-lastweek" class="block font-semibold mb-1">前週實上時數</label>
+            <select id="emp-form-lastweek" class="w-full px-2.5 py-2 rounded-xl surface-subtle text-[var(--foreground)] text-xs">
+              <option value="0">0h（新進人員）</option>
+              <option value="8">8h（1班）</option>
+              <option value="16">16h（2班）</option>
+              <option value="24">24h（3班）</option>
+              <option value="32">32h（4班）</option>
+              <option value="40" selected>40h（5班）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--card-border)]">
+          <button id="btn-delete-emp-modal" type="button" onclick="openResignFromEditModal()" class="hidden px-3 py-2 rounded-xl tint-error text-xs font-semibold cursor-pointer">
+            離職移除
+          </button>
+          <div class="flex flex-wrap items-center gap-2 ml-auto">
+            <button type="submit" class="px-3.5 py-2.5 rounded-xl surface-subtle surface-hover text-xs font-semibold cursor-pointer">
+              僅儲存資料
+            </button>
+            <button type="button" onclick="submitEmployeeForm(null, true)" class="px-4 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+              ✨ 儲存並立即一鍵排班
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: Resignation / Remove Staff Confirmation Modal                -->
+  <!-- ===================================================================== -->
+  <div id="resign-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'resign-modal')">
+    <div class="surface-card w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl shadow-xl overflow-hidden" onclick="event.stopPropagation()">
+      <div class="p-4 border-b border-[var(--card-border)] flex items-center justify-between">
+        <h3 id="resign-modal-title" class="text-sm sm:text-base font-bold">確認離職移除</h3>
+        <button type="button" onclick="closeModal('resign-modal')" class="w-8 h-8 rounded-lg surface-subtle flex items-center justify-center text-xs cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-4 text-xs sm:text-sm">
+        <p id="resign-modal-desc" class="text-[var(--muted-foreground)] leading-relaxed"></p>
+        <div class="flex flex-col gap-2">
+          <button type="button" onclick="confirmRemoveEmployee(true)" class="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-semibold cursor-pointer">
+            ✨ 確認離職移除，並立即 AI 重排補位
+          </button>
+          <button type="button" onclick="confirmRemoveEmployee(false)" class="w-full py-2 px-4 rounded-xl tint-error text-xs font-semibold cursor-pointer">
+            僅從名單移除（保留班表空缺）
+          </button>
+          <button type="button" onclick="closeModal('resign-modal')" class="w-full py-2 px-4 rounded-xl surface-subtle text-xs font-medium cursor-pointer">
+            取消
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: LINE Announcement Export Preview                             -->
+  <!-- ===================================================================== -->
+  <div id="export-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'export-modal')">
+    <div class="surface-card w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[86vh] flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+      <div class="p-4 border-b border-[var(--card-border)] flex items-center justify-between">
+        <h3 class="text-sm sm:text-base font-bold">匯出班表文字（可直接貼上 LINE）</h3>
+        <button type="button" onclick="closeModal('export-modal')" class="w-8 h-8 rounded-lg surface-subtle flex items-center justify-center text-xs cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 flex-1 overflow-y-auto">
+        <textarea id="export-textarea" readonly rows="12" class="w-full p-3 rounded-xl surface-subtle text-xs font-mono leading-relaxed text-[var(--foreground)] resize-none"></textarea>
+      </div>
+      <div class="px-4 py-3 border-t border-[var(--card-border)] flex items-center justify-between gap-2">
+        <span id="copy-status" class="text-xs text-[var(--muted-foreground)]"></span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeModal('export-modal')" class="px-3.5 py-2 rounded-xl surface-subtle text-xs font-semibold cursor-pointer">關閉</button>
+          <button type="button" onclick="copyScheduleText()" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">複製文字</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 6: Roster & Settings Backup / Restore / Sync with AI            -->
+  <!-- ===================================================================== -->
+  <div id="roster-backup-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'roster-backup-modal')">
+    <div class="surface-card w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[88vh] flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+      <div class="p-4 border-b border-[var(--card-border)] flex items-center justify-between">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold">💾 備份／還原人員名單與屬性設定</h3>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">本機瀏覽器會自動記憶修改；亦可複製下方設定碼傳給 AI 永久寫入程式預設值，或貼到手機還原</p>
+        </div>
+        <button type="button" onclick="closeModal('roster-backup-modal')" class="w-8 h-8 rounded-lg surface-subtle flex items-center justify-center text-xs shrink-0 cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 flex-1 overflow-y-auto space-y-2">
+        <textarea id="roster-backup-textarea" rows="9" placeholder="貼上先前備份的名單設定碼..." class="w-full p-3 rounded-xl surface-subtle text-xs font-mono leading-relaxed text-[var(--foreground)]"></textarea>
+        <div id="roster-backup-status" class="text-xs text-[var(--muted-foreground)]"></div>
+      </div>
+      <div class="px-4 py-3 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="copyRosterBackup()" class="px-3.5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+          📋 複製目前名單設定碼
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" onclick="importRosterBackup()" class="px-3.5 py-2 rounded-xl tint-success text-xs font-semibold cursor-pointer">
+            📥 依上方內容還原名單
+          </button>
+          <button type="button" onclick="closeModal('roster-backup-modal')" class="px-3 py-2 rounded-xl surface-subtle text-xs font-semibold cursor-pointer">關閉</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 7: Real-Time Cloud Sync & Share Link Modal                      -->
+  <!-- ===================================================================== -->
+  <div id="cloud-sync-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'cloud-sync-modal')">
+    <div class="surface-card w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[90vh] flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+      <div class="p-4 border-b border-[var(--card-border)] flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold">☁️ 雲端即時同步 ＆ 分享排班連結</h3>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">無須密碼即可直接分享給店長與員工共同查看及排班</p>
+        </div>
+        <button type="button" onclick="closeModal('cloud-sync-modal')" class="w-8 h-8 rounded-lg surface-subtle flex items-center justify-center text-xs shrink-0 cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-4 flex-1 overflow-y-auto space-y-4 text-xs sm:text-sm">
+        <!-- Section A: Share Link -->
+        <div class="p-3.5 rounded-xl surface-subtle space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold">🔗 分享給店長／員工的線上連結</span>
+            <span id="cloud-modal-status-badge" class="px-2 py-0.5 rounded-full text-xs font-semibold surface-card">檢查中</span>
+          </div>
+          <input id="cloud-share-url-input" type="text" readonly class="w-full px-3 py-2 rounded-lg surface-card text-xs font-mono text-[var(--foreground)]" />
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="copyShareUrl(false)" class="px-3.5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+              📋 複製線上排班網址
+            </button>
+            <button type="button" onclick="copyShareUrl(true)" class="px-3 py-2 rounded-xl surface-card surface-hover text-xs font-semibold cursor-pointer" title="將目前畫面的人員名單與班表直接打包進網址傳給對方預覽">
+              📤 複製含目前資料的快照連結
+            </button>
+          </div>
+          <div id="cloud-share-copy-hint" class="text-xs text-[var(--muted-foreground)] leading-snug"></div>
+        </div>
+
+        <!-- Section B: Free Cloud Database Sync -->
+        <div class="p-3.5 rounded-xl surface-subtle space-y-2.5">
+          <div class="font-bold">☁️ 多人即時雲端資料庫（Firebase 免費同步）</div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            貼上免費的 Google Firebase Realtime Database 網址後，店長與所有員工打開上方分享連結就會<strong>自動雙向即時同步同一份名單與班表</strong>：
+          </p>
+          <input id="cloud-db-url-input" type="url" placeholder="https://您的專案名稱-default-rtdb.firebaseio.com" class="w-full px-3 py-2.5 rounded-xl surface-card text-xs font-mono text-[var(--foreground)]" />
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="connectCloudDatabase()" class="px-3.5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+              ☁️ 連結雲端並同步資料
+            </button>
+            <button type="button" onclick="pullFromCloudNow(true)" id="btn-cloud-pull-now" class="hidden px-3 py-2 rounded-xl surface-card surface-hover text-xs font-semibold cursor-pointer">
+              ↻ 立即拉取最新
+            </button>
+            <button type="button" onclick="disconnectCloudDatabase()" id="btn-cloud-disconnect" class="hidden px-3 py-2 rounded-xl tint-error text-xs font-semibold cursor-pointer ml-auto">
+              中斷雲端
+            </button>
+          </div>
+          <div id="cloud-db-action-msg" class="text-xs text-[var(--muted-foreground)]"></div>
+
+          <details class="pt-1 border-t border-[var(--card-border)] text-xs">
+            <summary class="cursor-pointer font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] py-1">
+              ▸ 1 分鐘免費取得 Firebase 雲端網址步驟（點此展開）
+            </summary>
+            <ol class="list-decimal pl-4 mt-1.5 space-y-1 text-[var(--muted-foreground)] leading-relaxed">
+              <li>前往 <a href="https://console.firebase.google.com/" target="_blank" rel="noopener" class="underline text-[var(--primary)]">Firebase Console</a> 登入 Google 帳號，點「新增專案」（免綁信用卡、永久免費）。</li>
+              <li>左側選單點 <strong>建構 (Build) ➔ Realtime Database ➔ 建立資料庫</strong>。</li>
+              <li>安全性規則選擇 <strong>「以測試模式啟動 (Start in test mode)」</strong> 啟用讀寫。</li>
+              <li>複製畫面頂端 <code>https://xxxx-default-rtdb.firebaseio.com</code>（或 <code>.firebasedatabase.app</code>）網址貼到上方按「連結雲端」，再複製上方分享網址傳給店長即可！（也可將該網址貼給 AI 永久內建）。</li>
+            </ol>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. Timezone-Safe ISO Calendar Engine & Store Constants
+    // =========================================================================
+    const DAILY_MAX_HOURS = 8;
+    const BASE_MONDAY_ISO = '2026-11-30'; // Week 0 (本週) Monday
+    const MIN_WEEK_OFFSET = -1;
+    const MAX_WEEK_OFFSET = 12; // 支援往後預覽與排班達 3 個月（12 週）
+
+    const DAY_NAMES = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'];
+    const SHORT_DAYS = ['一', '二', '三', '四', '五', '六', '日'];
+    const DAY_RANGES = {
+      all: [0, 1, 2, 3, 4, 5, 6],
+      weekday: [0, 1, 2, 3, 4],
+      weekend: [5, 6]
+    };
+
+    const ROLE_META = {
+      ft: { label: '全職', edgeClass: 'role-edge-ft', dotClass: 'dot-ft', badgeClass: 'badge-ft', defaultHabit: 40 },
+      pt: { label: '兼職', edgeClass: 'role-edge-pt', dotClass: 'dot-pt', badgeClass: 'badge-pt', defaultHabit: 24 },
+      st: { label: '工讀生', edgeClass: 'role-edge-st', dotClass: 'dot-st', badgeClass: 'badge-st', defaultHabit: 24 }
+    };
+
+    const SHIFTS = [
+      {
+        id: 'morning',
+        name: '早班',
+        shortTag: '早',
+        time: '07:00–15:00',
+        start: 7,
+        end: 15,
+        hours: 8,
+        weekdayReq: 2,
+        weekendReq: 2,
+        detailNote: '07–15 · 8h · 2人'
+      },
+      {
+        id: 'evening',
+        name: '晚班',
+        shortTag: '晚',
+        time: '15:00–23:00',
+        start: 15,
+        end: 23,
+        hours: 8,
+        weekdayReq: 2,
+        weekendReq: 1, // 週六、日晚班固定只排 1 人
+        detailNote: '15–23 · 8h · 平2/六日1人'
+      },
+      {
+        id: 'night',
+        name: '大夜',
+        shortTag: '夜',
+        time: '23:00–07:00',
+        start: 23,
+        end: 31,
+        hours: 8,
+        weekdayReq: 1,
+        weekendReq: 1,
+        detailNote: '23–07 · 8h · 1人'
+      }
+    ];
+
+    // Pure UTC date math helpers (immune to local timezone offsets)
+    function parseISO(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return Date.UTC(y, m - 1, d);
+    }
+
+    function addDaysISO(iso, delta) {
+      const ms = parseISO(iso) + delta * 86400000;
+      const dt = new Date(ms);
+      const y = dt.getUTCFullYear();
+      const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(dt.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function diffDaysISO(startIso, endIso) {
+      return Math.round((parseISO(endIso) - parseISO(startIso)) / 86400000);
+    }
+
+    function getWeekdayIdxFromISO(iso) {
+      const diff = diffDaysISO(BASE_MONDAY_ISO, iso);
+      return ((diff % 7) + 7) % 7; // 0 = 週一 .. 6 = 週日
+    }
+
+    function getWeekOffsetForISO(iso) {
+      return Math.floor(diffDaysISO(BASE_MONDAY_ISO, iso) / 7);
+    }
+
+    function formatShortMD(iso) {
+      const [, m, d] = iso.split('-');
+      return `${m}/${d}`;
+    }
+
+    function formatDateWithDay(iso) {
+      const wIdx = getWeekdayIdxFromISO(iso);
+      return `${formatShortMD(iso)} (${SHORT_DAYS[wIdx]})`;
+    }
+
+    function getWeekInfo(weekOffset) {
+      const monIso = addDaysISO(BASE_MONDAY_ISO, weekOffset * 7);
+      const isoDates = [0, 1, 2, 3, 4, 5, 6].map(i => addDaysISO(monIso, i));
+      const dates = isoDates.map(formatShortMD);
+      const dayNums = isoDates.map(s => s.slice(8));
+      const sunIso = isoDates[6];
+      const yr = monIso.slice(0, 4);
+
+      let suffix = '';
+      if (weekOffset === 0) suffix = '（本週）';
+      else if (weekOffset === 1) suffix = '（下週）';
+      else if (weekOffset > 1) suffix = `（+${weekOffset}週）`;
+      else if (weekOffset === -1) suffix = '（上週）';
+      else suffix = `（${weekOffset}週）`;
+
+      const prevMon = addDaysISO(monIso, -7);
+      const prevSun = addDaysISO(monIso, -1);
+
+      return {
+        offset: weekOffset,
+        isoDates,
+        dates,
+        dayNums,
+        shortLabel: `${dates[0]} – ${dates[6]}${suffix}`,
+        fullLabel: `${yr}/${dates[0]} (一) – ${dates[6]} (日)${suffix}`,
+        prevWeekLabel: `前一週 (${formatShortMD(prevMon)}–${formatShortMD(prevSun)})`
+      };
+    }
+
+    // =========================================================================
+    // 2. Application State (Unified Leave Dates + Multi-Day Future Leave Plans)
+    // =========================================================================
+    const state = {
+      currentWeekIdx: 0,           // Week offset from BASE_MONDAY_ISO ('2026-11-30')
+      showDetails: false,          // 預設隱藏固定細節文字
+      activeTab: 'schedule',       // 'schedule' | 'history' | 'staff'
+      scheduleViewMode: 'by_shift', // 'by_shift' | 'by_employee'
+      orientation: 'horizontal',   // 'horizontal' | 'vertical'
+      dayRange: 'all',             // 'all' | 'weekday' | 'weekend'
+      highlightEmpId: null,
+      formSelectedRole: 'pt',
+
+      // Future leave form modal state
+      flMode: 'range',             // 'single' | 'range'
+      flType: 'wish',              // 'wish' (希望排休) | 'confirmed' (已確定排休)
+
+      employees: [
+        {
+          id: 'e1', name: '林雅婷', role: 'ft',
+          lastMonthHours: 160, habitHours: 40, baseLastWeekHours: 40,
+          shifts: ['morning', 'evening'], weekdayNoMorning: false,
+          leaveMap: {
+            '2026-12-02': { type: 'confirmed', note: '' },
+            '2026-12-06': { type: 'confirmed', note: '' },
+            '2026-12-08': { type: 'confirmed', note: '' },
+            '2026-12-12': { type: 'confirmed', note: '' }
+          }
+        },
+        {
+          id: 'e2', name: '陳建宏', role: 'ft',
+          lastMonthHours: 160, habitHours: 40, baseLastWeekHours: 40,
+          shifts: ['morning', 'evening'], weekdayNoMorning: false,
+          leaveMap: {
+            '2026-12-01': { type: 'confirmed', note: '' },
+            '2026-12-05': { type: 'confirmed', note: '' },
+            '2026-12-09': { type: 'confirmed', note: '' },
+            '2026-12-13': { type: 'confirmed', note: '' }
+          }
+        },
+        {
+          id: 'e3', name: '張志豪', role: 'ft',
+          lastMonthHours: 160, habitHours: 40, baseLastWeekHours: 40,
+          shifts: ['morning', 'evening'], weekdayNoMorning: false,
+          leaveMap: {
+            '2026-11-30': { type: 'confirmed', note: '' },
+            '2026-12-03': { type: 'confirmed', note: '' },
+            '2026-12-04': { type: 'confirmed', note: '' },
+            '2026-12-07': { type: 'confirmed', note: '' },
+            '2026-12-11': { type: 'confirmed', note: '' }
+          }
+        },
+        {
+          id: 'e4', name: '吳俊傑', role: 'ft',
+          lastMonthHours: 160, habitHours: 40, baseLastWeekHours: 40,
+          shifts: ['night'], weekdayNoMorning: false,
+          leaveMap: {
+            '2026-12-01': { type: 'confirmed', note: '' },
+            '2026-12-02': { type: 'confirmed', note: '' },
+            '2026-12-09': { type: 'confirmed', note: '' },
+            '2026-12-10': { type: 'confirmed', note: '' }
+          }
+        },
+        {
+          id: 'e5', name: '劉家豪', role: 'pt',
+          lastMonthHours: 120, habitHours: 32, baseLastWeekHours: 32,
+          shifts: ['evening', 'night'], weekdayNoMorning: false,
+          leaveMap: {
+            '2026-12-06': { type: 'confirmed', note: '' },
+            '2026-12-07': { type: 'confirmed', note: '' }
+          }
+        },
+        {
+          id: 'e6', name: '蔡淑芬', role: 'pt',
+          lastMonthHours: 104, habitHours: 24, baseLastWeekHours: 24,
+          shifts: ['morning', 'evening'], weekdayNoMorning: false,
+          leaveMap: {
+            '2026-12-05': { type: 'confirmed', note: '' },
+            '2026-12-13': { type: 'confirmed', note: '' }
+          }
+        },
+        {
+          id: 'e7', name: '許庭瑋', role: 'st',
+          lastMonthHours: 96, habitHours: 24, baseLastWeekHours: 24,
+          shifts: ['morning', 'evening'], weekdayNoMorning: true,
+          leaveMap: {
+            '2026-12-02': { type: 'confirmed', note: '' },
+            '2026-12-08': { type: 'confirmed', note: '' }
+          }
+        },
+        {
+          id: 'e8', name: '楊子萱', role: 'st',
+          lastMonthHours: 88, habitHours: 24, baseLastWeekHours: 24,
+          shifts: ['morning', 'evening'], weekdayNoMorning: true,
+          leaveMap: {
+            '2026-11-30': { type: 'confirmed', note: '' },
+            '2026-12-03': { type: 'confirmed', note: '' },
+            '2026-12-09': { type: 'confirmed', note: '' },
+            '2026-12-11': { type: 'confirmed', note: '' }
+          }
+        }
+      ],
+
+      // Pre-registered upcoming future single-day & consecutive leave plans (giving manager 2–4 week visibility!)
+      leavePlans: [
+        {
+          id: 'lp_1',
+          empId: 'e7',
+          startIso: '2026-12-17',
+          endIso: '2026-12-17',
+          type: 'wish',
+          note: '學校期末報告'
+        },
+        {
+          id: 'lp_2',
+          empId: 'e1',
+          startIso: '2026-12-19',
+          endIso: '2026-12-21',
+          type: 'confirmed',
+          note: '家族旅遊連休'
+        },
+        {
+          id: 'lp_3',
+          empId: 'e3',
+          startIso: '2026-12-25',
+          endIso: '2026-12-27',
+          type: 'wish',
+          note: '返鄉連休'
+        }
+      ],
+
+      schedulesByWeek: {},
+      activeSwapCtx: null,
+      activeEmpDay: null
+    };
+
+    // Sync initial leavePlans into each employee's leaveMap
+    function syncPlansIntoLeaveMaps() {
+      for (const plan of state.leavePlans) {
+        const emp = getEmployeeById(plan.empId);
+        if (!emp) continue;
+        const count = diffDaysISO(plan.startIso, plan.endIso) + 1;
+        for (let i = 0; i < count; i++) {
+          const dIso = addDaysISO(plan.startIso, i);
+          emp.leaveMap[dIso] = { type: plan.type, note: plan.note, planId: plan.id };
+        }
+      }
+    }
+
+    // =========================================================================
+    // 3. Core Helpers & Rule Validation
+    // =========================================================================
+    const MAX_WORK_DAYS_PER_WEEK = 5; // 一例一休：單週最多上 5 天班（就算總時數未滿 40h 亦不可排第 6、7 天）
+
+    function formatHour2(h) {
+      return String(((h % 24) + 24) % 24).padStart(2, '0');
+    }
+
+    function formatTimeSpan(startH, endH, compact = false) {
+      const s = formatHour2(startH);
+      const e = formatHour2(endH);
+      return compact ? `${s}–${e}` : `${s}:00–${e}:00`;
+    }
+
+    function getShiftById(shiftId) {
+      return SHIFTS.find(s => s.id === shiftId);
+    }
+
+    function getEmployeeById(empId) {
+      return state.employees.find(e => e.id === empId);
+    }
+
+    function getRequiredStaff(shift, dayIdx) {
+      const isWeekend = dayIdx >= 5;
+      if (shift.id === 'evening' && isWeekend) return 1;
+      if (shift.id === 'night') return 1;
+      return isWeekend ? shift.weekendReq : shift.weekdayReq;
+    }
+
+    function getAssignmentSpan(item, shift) {
+      const startH = typeof item.startH === 'number' ? item.startH : shift.start;
+      const endH = typeof item.endH === 'number' ? item.endH : shift.end;
+      return { startH, endH, hours: Math.max(0, endH - startH) };
+    }
+
+    // Detects exact uncovered hour segments in a shift (e.g. if someone works 07-12, returns {startH:12, endH:15})
+    function getShiftMissingSegments(dayIdx, shift, weekIdx = state.currentWeekIdx) {
+      const req = getRequiredStaff(shift, dayIdx);
+      const cell = getCellAssignments(dayIdx, shift.id, weekIdx);
+      const missingSegs = [];
+
+      for (let lane = 0; lane < req; lane++) {
+        // Check hour-by-hour coverage deficit across [shift.start, shift.end)
+        let segStart = null;
+        for (let h = shift.start; h < shift.end; h++) {
+          let cov = 0;
+          for (const item of cell) {
+            const sp = getAssignmentSpan(item, shift);
+            if (sp.startH <= h && sp.endH >= h + 1) cov++;
+          }
+          const neededAtHour = cov <= lane;
+          if (neededAtHour && segStart === null) {
+            segStart = h;
+          } else if (!neededAtHour && segStart !== null) {
+            missingSegs.push({ startH: segStart, endH: h });
+            segStart = null;
+          }
+        }
+        if (segStart !== null) {
+          missingSegs.push({ startH: segStart, endH: shift.end });
+        }
+      }
+      return missingSegs;
+    }
+
+    function getEmpLeaveEntry(emp, dayIdx, weekIdx = state.currentWeekIdx) {
+      const iso = getWeekInfo(weekIdx).isoDates[dayIdx];
+      return emp.leaveMap[iso] || null;
+    }
+
+    function getEmpDaysOff(emp, weekIdx = state.currentWeekIdx) {
+      const isoDates = getWeekInfo(weekIdx).isoDates;
+      const indices = [];
+      for (let d = 0; d < 7; d++) {
+        if (emp.leaveMap[isoDates[d]]) indices.push(d);
+      }
+      return indices;
+    }
+
+    function getWeekSchedule(weekIdx = state.currentWeekIdx) {
+      if (!state.schedulesByWeek[weekIdx]) state.schedulesByWeek[weekIdx] = {};
+      return state.schedulesByWeek[weekIdx];
+    }
+
+    function getCellAssignments(dayIdx, shiftId, weekIdx = state.currentWeekIdx) {
+      const sched = getWeekSchedule(weekIdx);
+      const key = `${dayIdx}_${shiftId}`;
+      if (!sched[key]) sched[key] = [];
+      return sched[key];
+    }
+
+    function getEmpDayAssignments(empId, dayIdx, weekIdx = state.currentWeekIdx) {
+      const result = [];
+      for (const s of SHIFTS) {
+        const list = getCellAssignments(dayIdx, s.id, weekIdx);
+        for (const item of list) {
+          if (item.empId === empId) {
+            const sp = getAssignmentSpan(item, s);
+            result.push({ shift: s, locked: item.locked, startH: sp.startH, endH: sp.endH, hours: sp.hours, itemRef: item });
+          }
+        }
+      }
+      return result;
+    }
+
+    function getEmpDayHours(empId, dayIdx, weekIdx = state.currentWeekIdx) {
+      return getEmpDayAssignments(empId, dayIdx, weekIdx).reduce((sum, a) => sum + a.hours, 0);
+    }
+
+    function getEmpWeekWorkedDays(empId, weekIdx = state.currentWeekIdx) {
+      let days = 0;
+      for (let d = 0; d < 7; d++) {
+        if (getEmpDayHours(empId, d, weekIdx) > 0) days++;
+      }
+      return days;
+    }
+
+    function getEmpWeekHours(empId, weekIdx = state.currentWeekIdx) {
+      let total = 0;
+      for (let d = 0; d < 7; d++) {
+        total += getEmpDayHours(empId, d, weekIdx);
+      }
+      return total;
+    }
+
+    function getEmpPrevWeekHours(emp, weekIdx = state.currentWeekIdx) {
+      if (weekIdx <= 0) return emp.baseLastWeekHours;
+      const prevStats = computeWeekStats(weekIdx - 1);
+      return prevStats.totalAssigned > 0 ? getEmpWeekHours(emp.id, weekIdx - 1) : emp.habitHours;
+    }
+
+    function getTotalLeaveDays(weekIdx = state.currentWeekIdx) {
+      return state.employees.reduce((sum, e) => sum + getEmpDaysOff(e, weekIdx).length, 0);
+    }
+
+    function evaluateCandidate(emp, dayIdx, targetShift, weekIdx = state.currentWeekIdx, opts = {}) {
+      const segStartH = typeof opts.startH === 'number' ? opts.startH : targetShift.start;
+      const segEndH = typeof opts.endH === 'number' ? opts.endH : targetShift.end;
+      const segHours = Math.max(1, segEndH - segStartH);
+
+      const cellList = getCellAssignments(dayIdx, targetShift.id, weekIdx);
+      if (!opts.excludeEmpId && cellList.some(a => a.empId === emp.id)) {
+        return { allowed: false, code: 'in_shift', reason: '已在此班次' };
+      }
+
+      // 1. Hard Rule: 一例一休 — 單週最多上 5 天班（就算總時數未滿 40h，亦不可排第 6、7 天！）
+      const alreadyWorkingToday = getEmpDayHours(emp.id, dayIdx, weekIdx) > 0;
+      const workedDays = getEmpWeekWorkedDays(emp.id, weekIdx);
+      if (!alreadyWorkingToday && workedDays >= MAX_WORK_DAYS_PER_WEEK) {
+        const wHrs = getEmpWeekHours(emp.id, weekIdx);
+        return {
+          allowed: false,
+          code: 'one_fixed_one_flex',
+          reason: `一例一休上限（已排滿 5 天・${wHrs}h）`
+        };
+      }
+
+      // 2. Hard Rule: 單日最高 8 小時
+      const currentDayHours = getEmpDayHours(emp.id, dayIdx, weekIdx);
+      if (currentDayHours + segHours > DAILY_MAX_HOURS) {
+        return {
+          allowed: false,
+          code: 'max_8h',
+          reason: `超過單日 8h 上限（當日已排 ${currentDayHours}h）`
+        };
+      }
+
+      // 3. Hard Rule: 時段重疊與輪班休息間隔
+      const candStart = dayIdx * 24 + segStartH;
+      const candEnd = dayIdx * 24 + segEndH;
+      let hasClopen = false;
+
+      for (let d = 0; d < 7; d++) {
+        const dayAssigns = getEmpDayAssignments(emp.id, d, weekIdx);
+        for (const item of dayAssigns) {
+          if (opts.ignoreItemRef && item.itemRef === opts.ignoreItemRef) continue;
+          const exShift = item.shift;
+          const exStart = d * 24 + item.startH;
+          const exEnd = d * 24 + item.endH;
+
+          if (Math.max(candStart, exStart) < Math.min(candEnd, exEnd)) {
+            return { allowed: false, code: 'overlap', reason: '時段重疊' };
+          }
+
+          const gap = candStart >= exEnd ? (candStart - exEnd) : (exStart - candEnd);
+          const involvesNight = (exShift.id === 'night' && candStart >= exEnd) ||
+                                (targetShift.id === 'night' && exStart >= candEnd);
+
+          if (involvesNight && gap < 11) {
+            return { allowed: false, code: 'night_rest', reason: '大夜休息不足 11h' };
+          }
+          if (gap < 8 && d !== dayIdx) {
+            return { allowed: false, code: 'rest', reason: '跨日休息不足 8h' };
+          }
+          if (gap === 8 && d !== dayIdx) {
+            hasClopen = true;
+          }
+        }
+      }
+
+      // 4. Recoverable Leave
+      const leaveEntry = getEmpLeaveEntry(emp, dayIdx, weekIdx);
+      if (!opts.ignoreLeave && leaveEntry) {
+        return {
+          allowed: false,
+          code: 'on_leave',
+          hasClopen,
+          reason: leaveEntry.type === 'wish' ? '希望排休' : '本日排休'
+        };
+      }
+
+      // 5. Soft Preferences
+      if (!opts.ignorePref) {
+        if (dayIdx < 5 && emp.weekdayNoMorning && targetShift.id === 'morning') {
+          return { allowed: false, code: 'class', canTempOverride: true, hasClopen, reason: '平日白天上課' };
+        }
+        if (!emp.shifts.includes(targetShift.id)) {
+          return { allowed: false, code: 'pref', canTempOverride: true, hasClopen, reason: `平時未排${targetShift.name}` };
+        }
+      }
+
+      return { allowed: true, hasClopen, reason: null };
+    }
+
+    // =========================================================================
+    // 4. Elastic Habit-Aware Smart Auto-Scheduler (Strict 一例一休 <= 5 Days!)
+    // =========================================================================
+    function runSmartSchedule(silent = false, targetWeekIdx = state.currentWeekIdx) {
+      const weekIdx = targetWeekIdx;
+      const sched = getWeekSchedule(weekIdx);
+
+      for (let d = 0; d < 7; d++) {
+        for (const s of SHIFTS) {
+          const key = `${d}_${s.id}`;
+          sched[key] = (sched[key] || []).filter(item => item.locked);
+        }
+      }
+
+      function rankCandidates(dayIdx, shift, seg, allowElasticStretch) {
+        const candidates = [];
+        const segHrs = seg.endH - seg.startH;
+
+        for (const emp of state.employees) {
+          const evalRes = evaluateCandidate(emp, dayIdx, shift, weekIdx, { startH: seg.startH, endH: seg.endH });
+          if (!evalRes.allowed) continue;
+
+          const currentHrs = getEmpWeekHours(emp.id, weekIdx);
+          const projectedHrs = currentHrs + segHrs;
+          const prevHrs = getEmpPrevWeekHours(emp, weekIdx) || emp.habitHours;
+          const refHabit = emp.habitHours || prevHrs;
+
+          if (!allowElasticStretch) {
+            if (projectedHrs > refHabit) continue;
+            if (evalRes.hasClopen) continue;
+          } else {
+            if (projectedHrs > 40) continue;
+          }
+
+          let roleTier = 1;
+          if (shift.id === 'night') {
+            roleTier = emp.shifts.length === 1 ? -5 : (emp.role === 'ft' ? 0.3 : 0.9);
+          } else {
+            roleTier = emp.role === 'ft' ? 0 : (emp.role === 'pt' ? 0.55 : 0.65);
+          }
+
+          const canWeekdayMorning = emp.shifts.includes('morning') && !emp.weekdayNoMorning;
+          const saveMorningPenalty = (shift.id === 'evening' && canWeekdayMorning && emp.role !== 'ft') ? 0.35 : 0;
+
+          const shiftsFromHabit = (currentHrs - refHabit) / 8;
+          const clopenPenalty = evalRes.hasClopen ? 3.0 : 0;
+
+          const score = roleTier * 2.5 + shiftsFromHabit * 3.2 + clopenPenalty + saveMorningPenalty;
+          candidates.push({ emp, score });
+        }
+
+        candidates.sort((a, b) => a.score - b.score);
+        return candidates;
+      }
+
+      const stages = [
+        ['night'],
+        ['morning', 'evening']
+      ];
+
+      for (const stageShiftIds of stages) {
+        for (const allowElastic of [false, true]) {
+          while (true) {
+            let bestSlot = null;
+
+            for (let d = 0; d < 7; d++) {
+              for (const sid of stageShiftIds) {
+                const shift = getShiftById(sid);
+                const missingSegs = getShiftMissingSegments(d, shift, weekIdx);
+                if (missingSegs.length === 0) continue;
+
+                const seg = missingSegs[0];
+                const ranked = rankCandidates(d, shift, seg, allowElastic);
+                if (ranked.length === 0) continue;
+
+                const candidateCount = ranked.length;
+                const shortage = missingSegs.length;
+                if (
+                  !bestSlot ||
+                  candidateCount < bestSlot.candidateCount ||
+                  (candidateCount === bestSlot.candidateCount && shortage > bestSlot.shortage)
+                ) {
+                  bestSlot = {
+                    d,
+                    shift,
+                    seg,
+                    cell: getCellAssignments(d, sid, weekIdx),
+                    chosen: ranked[0].emp,
+                    candidateCount,
+                    shortage
+                  };
+                }
+              }
+            }
+
+            if (!bestSlot) break;
+            bestSlot.cell.push({
+              empId: bestSlot.chosen.id,
+              locked: false,
+              startH: bestSlot.seg.startH,
+              endH: bestSlot.seg.endH
+            });
+          }
+        }
+      }
+
+      saveStateToStorage();
+
+      if (!silent) {
+        renderAll();
+        const stats = computeWeekStats(weekIdx);
+        if (stats.missingSlots === 0) {
+          showToast('✨ AI 已完成排班（符合一例一休單週 ≤5 天與單日 ≤8h）！', 'success');
+        } else {
+          showToast(`已排定班表，尚有 ${stats.missingSlots} 個時段待補人，請點「＋」調整。`, 'warning');
+        }
+      }
+    }
+
+    function clearUnlockedSchedule() {
+      const sched = getWeekSchedule();
+      let kept = 0;
+      for (let d = 0; d < 7; d++) {
+        for (const s of SHIFTS) {
+          const key = `${d}_${s.id}`;
+          sched[key] = (sched[key] || []).filter(item => item.locked);
+          kept += sched[key].length;
+        }
+      }
+      saveStateToStorage();
+      renderAll();
+      showToast(kept > 0 ? `已清空未固定班次（保留 ${kept} 個 📌 固定班）。` : '已清空該週班表。', 'info');
+    }
+
+    function computeWeekStats(weekIdx = state.currentWeekIdx) {
+      let totalRequired = 0;
+      let totalAssigned = 0;
+      let missingSlots = 0;
+
+      for (let d = 0; d < 7; d++) {
+        for (const s of SHIFTS) {
+          const req = getRequiredStaff(s, d);
+          const assigned = getCellAssignments(d, s.id, weekIdx);
+          const missSegs = getShiftMissingSegments(d, s, weekIdx);
+          totalRequired += req;
+          totalAssigned += assigned.length;
+          missingSlots += missSegs.length;
+        }
+      }
+
+      let maxDailyObserved = 0;
+      for (const emp of state.employees) {
+        for (let d = 0; d < 7; d++) {
+          const dh = getEmpDayHours(emp.id, d, weekIdx);
+          if (dh > maxDailyObserved) maxDailyObserved = dh;
+        }
+      }
+
+      return { totalRequired, totalAssigned, missingSlots, maxDailyObserved };
+    }
+
+    // =========================================================================
+    // 5. UI Rendering
+    // =========================================================================
+    function toggleShowDetails() {
+      state.showDetails = !state.showDetails;
+      renderAll();
+    }
+
+    function setOrientation(orient) {
+      state.orientation = orient;
+      renderAll();
+    }
+
+    function setDayRange(range) {
+      state.dayRange = range;
+      renderAll();
+    }
+
+    function toggleHighlightEmployee(empId) {
+      state.highlightEmpId = (state.highlightEmpId === empId) ? null : empId;
+      renderAll();
+    }
+
+    function renderAll() {
+      const week = getWeekInfo(state.currentWeekIdx);
+      const isFirst = state.currentWeekIdx <= MIN_WEEK_OFFSET;
+      const isLast = state.currentWeekIdx >= MAX_WEEK_OFFSET;
+
+      document.getElementById('week-label-desk').textContent = week.shortLabel;
+      document.getElementById('week-label-mob').textContent = week.shortLabel;
+      for (const id of ['btn-prev-week-desk', 'btn-prev-week-mob']) {
+        const el = document.getElementById(id);
+        el.disabled = isFirst;
+        el.style.opacity = isFirst ? '0.35' : '1';
+      }
+      for (const id of ['btn-next-week-desk', 'btn-next-week-mob']) {
+        const el = document.getElementById(id);
+        el.disabled = isLast;
+        el.style.opacity = isLast ? '0.35' : '1';
+      }
+
+      // Show "回本週" button when viewing other weeks
+      for (const id of ['btn-back-current-desk', 'btn-back-current-mob']) {
+        const el = document.getElementById(id);
+        if (state.currentWeekIdx !== 0) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      }
+
+      for (const id of ['btn-toggle-details-desk', 'btn-toggle-details-mob']) {
+        const btn = document.getElementById(id);
+        if (state.showDetails) {
+          btn.textContent = '隱藏細節';
+          btn.className = 'px-2.5 py-1.5 sm:py-2 rounded-lg text-xs font-semibold transition cursor-pointer tint-success';
+        } else {
+          btn.textContent = '顯示細節';
+          btn.className = 'px-2.5 py-1.5 sm:py-2 rounded-lg text-xs font-medium transition cursor-pointer surface-subtle text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        }
+      }
+      const detailStrip = document.getElementById('details-info-strip');
+      if (state.showDetails) {
+        detailStrip.classList.remove('hidden');
+      } else {
+        detailStrip.classList.add('hidden');
+      }
+
+      const stats = computeWeekStats();
+      const gapBadge = document.getElementById('tab-badge-gaps');
+      if (stats.missingSlots > 0) {
+        gapBadge.textContent = `缺${stats.missingSlots}`;
+        gapBadge.classList.remove('hidden');
+      } else {
+        gapBadge.classList.add('hidden');
+      }
+
+      document.getElementById('tab-badge-leave').textContent = `休 ${getTotalLeaveDays()}`;
+
+      document.getElementById('schedule-quick-status').innerHTML = stats.missingSlots === 0
+        ? `<span class="text-[var(--success)] font-medium">✓ 該週已排滿</span>`
+        : `<span class="text-[var(--error)] font-semibold">⚠️ 尚缺 ${stats.missingSlots} 人次</span>`;
+
+      const tabs = ['schedule', 'history', 'staff'];
+      for (const t of tabs) {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const view = document.getElementById(`view-${t}`);
+        if (state.activeTab === t) {
+          btn.classList.add('border-[var(--primary)]', 'text-[var(--foreground)]');
+          btn.classList.remove('border-transparent', 'text-[var(--muted-foreground)]');
+          view.classList.remove('hidden');
+        } else {
+          btn.classList.remove('border-[var(--primary)]', 'text-[var(--foreground)]');
+          btn.classList.add('border-transparent', 'text-[var(--muted-foreground)]');
+          view.classList.add('hidden');
+        }
+      }
+
+      if (state.activeTab === 'schedule') {
+        renderScheduleWorkspace();
+      } else if (state.activeTab === 'history') {
+        renderHistoryWorkspace();
+      } else if (state.activeTab === 'staff') {
+        renderStaffWorkspace();
+      }
+    }
+
+    function buildShiftCellInnerHtml(d, shift) {
+      const assigned = getCellAssignments(d, shift.id);
+      const missingSegs = getShiftMissingSegments(d, shift);
+
+      const chipsHtml = assigned.map(item => {
+        const emp = getEmployeeById(item.empId);
+        if (!emp) return '';
+        const rMeta = ROLE_META[emp.role];
+        const sp = getAssignmentSpan(item, shift);
+        const isPartial = sp.startH !== shift.start || sp.endH !== shift.end;
+        const isHighlighted = state.highlightEmpId === emp.id;
+        const isDimmed = state.highlightEmpId && !isHighlighted;
+
+        return `
+          <button type="button"
+            onclick="openSwapOrAssignModal(${d}, '${shift.id}', '${emp.id}')"
+            class="w-full min-h-[42px] sm:min-h-[46px] px-1 sm:px-2.5 py-1 sm:py-1.5 rounded-md sm:rounded-lg ${rMeta.edgeClass} ${isHighlighted ? 'chip-person-highlight font-bold' : 'chip-person'} ${isDimmed ? 'opacity-25' : ''} flex flex-col items-center sm:items-stretch justify-center transition cursor-pointer overflow-hidden text-left">
+            <div class="w-full flex items-center justify-center sm:justify-between gap-1">
+              <span class="font-semibold text-xs sm:text-sm truncate">${escapeHtml(emp.name)}</span>
+              <span class="hidden sm:flex items-center gap-1 shrink-0 text-xs text-[var(--muted-foreground)]">
+                ${state.showDetails ? `<span>${rMeta.label}</span>` : ''}
+                ${isPartial ? `<span class="font-semibold text-[var(--primary)]">${sp.hours}h</span>` : ''}
+                ${item.locked ? '<span>📌</span>' : ''}
+              </span>
+            </div>
+            <div class="w-full text-center sm:text-left text-xs tabular-nums leading-tight mt-0.5 ${isPartial ? 'text-[var(--primary)] font-semibold' : 'text-[var(--muted-foreground)]'}">
+              <span class="sm:hidden">${formatTimeSpan(sp.startH, sp.endH, true)}</span>
+              <span class="hidden sm:inline">${formatTimeSpan(sp.startH, sp.endH, false)}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const vacancyHtml = missingSegs.map(seg => {
+        const isPartialSeg = seg.startH !== shift.start || seg.endH !== shift.end;
+        return `
+          <button type="button"
+            onclick="openSwapOrAssignModal(${d}, '${shift.id}', null, ${seg.startH}, ${seg.endH})"
+            class="w-full min-h-[38px] sm:min-h-[42px] px-1 py-1.5 rounded-md sm:rounded-lg tint-error text-xs font-semibold text-center hover:opacity-85 transition cursor-pointer tabular-nums">
+            ${isPartialSeg
+              ? `<span class="sm:hidden">＋${formatTimeSpan(seg.startH, seg.endH, true)}</span><span class="hidden sm:inline">＋ 補 ${formatTimeSpan(seg.startH, seg.endH, false)}</span>`
+              : `＋<span class="hidden sm:inline"> 補人</span>`}
+          </button>
+        `;
+      }).join('');
+
+      let leaveHintHtml = '';
+      if (state.highlightEmpId && shift.id === 'morning') {
+        const hlEmp = getEmployeeById(state.highlightEmpId);
+        const lEntry = hlEmp ? getEmpLeaveEntry(hlEmp, d) : null;
+        if (lEntry) {
+          leaveHintHtml = `<div class="text-xs text-center py-0.5 rounded ${lEntry.type === 'wish' ? 'tint-warning' : 'tint-dayoff'} text-[var(--muted-foreground)]">${lEntry.type === 'wish' ? '希休' : '休'}</div>`;
+        }
+      }
+
+      return `<div class="space-y-1 sm:space-y-1.5">${leaveHintHtml}${chipsHtml}${vacancyHtml}</div>`;
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 1: Multi-Day Schedule Grid (橫式 / 直式)
+    // -------------------------------------------------------------------------
+    function renderScheduleWorkspace() {
+      const byShiftBtn = document.getElementById('subview-shift');
+      const byEmpBtn = document.getElementById('subview-employee');
+      byShiftBtn.className = `px-2.5 sm:px-3 py-1.5 rounded-md font-semibold transition cursor-pointer ${
+        state.scheduleViewMode === 'by_shift' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'
+      }`;
+      byEmpBtn.className = `px-2.5 sm:px-3 py-1.5 rounded-md font-semibold transition cursor-pointer ${
+        state.scheduleViewMode === 'by_employee' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'
+      }`;
+
+      const hBtn = document.getElementById('orient-horizontal');
+      const vBtn = document.getElementById('orient-vertical');
+      hBtn.className = `px-2.5 py-1.5 rounded-md font-semibold transition cursor-pointer ${
+        state.orientation === 'horizontal' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'
+      }`;
+      vBtn.className = `px-2.5 py-1.5 rounded-md font-semibold transition cursor-pointer ${
+        state.orientation === 'vertical' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'
+      }`;
+
+      for (const rKey of ['all', 'weekday', 'weekend']) {
+        const btn = document.getElementById(`range-${rKey}`);
+        btn.className = `px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer ${
+          state.dayRange === rKey ? 'bg-[var(--card)] text-[var(--foreground)] font-semibold shadow-sm' : 'text-[var(--muted-foreground)]'
+        }`;
+      }
+
+      const hlBar = document.getElementById('person-highlight-bar');
+      const focusBanner = document.getElementById('person-focus-summary');
+
+      if (state.scheduleViewMode === 'by_shift') {
+        hlBar.classList.remove('hidden');
+        hlBar.innerHTML = `
+          <span class="text-[var(--muted-foreground)] shrink-0">看個人：</span>
+          <button type="button" onclick="toggleHighlightEmployee(null)"
+            class="px-2.5 py-1 rounded-full font-medium transition cursor-pointer shrink-0 ${
+              !state.highlightEmpId ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'surface-card text-[var(--muted-foreground)]'
+            }">全部</button>
+          ${state.employees.map(emp => {
+            const active = state.highlightEmpId === emp.id;
+            const rMeta = ROLE_META[emp.role];
+            return `
+              <button type="button" onclick="toggleHighlightEmployee('${emp.id}')"
+                class="px-2.5 py-1 rounded-full font-medium flex items-center gap-1.5 transition cursor-pointer shrink-0 ${
+                  active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-bold' : 'surface-card surface-hover'
+                }">
+                <span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-[var(--primary-foreground)]' : rMeta.dotClass}"></span>
+                <span>${escapeHtml(emp.name)}</span>
+              </button>
+            `;
+          }).join('')}
+        `;
+
+        if (state.highlightEmpId) {
+          const fEmp = getEmployeeById(state.highlightEmpId);
+          if (fEmp) {
+            const workParts = [];
+            const offParts = [];
+            for (let d = 0; d < 7; d++) {
+              const lEntry = getEmpLeaveEntry(fEmp, d);
+              if (lEntry) {
+                offParts.push(`${SHORT_DAYS[d]}${lEntry.type === 'wish' ? '(希休)' : ''}`);
+              } else {
+                const asg = getEmpDayAssignments(fEmp.id, d);
+                for (const a of asg) {
+                  workParts.push(`${SHORT_DAYS[d]}${a.shift.shortTag}(${formatTimeSpan(a.startH, a.endH, true)})`);
+                }
+              }
+            }
+            const currH = getEmpWeekHours(fEmp.id);
+            const workedDays = getEmpWeekWorkedDays(fEmp.id);
+            const prevH = getEmpPrevWeekHours(fEmp);
+            focusBanner.classList.remove('hidden');
+            focusBanner.innerHTML = `
+              <div>
+                <strong>${escapeHtml(fEmp.name)}</strong>（${ROLE_META[fEmp.role].label}）：該週已排 <strong>${workedDays}/5 天 · ${currH}h</strong>（前一週 ${prevH}h）
+                ｜上班：<strong>${workParts.length ? workParts.join('、') : '無'}</strong>
+                ｜休假：${offParts.length ? offParts.join('、') : '無'}
+              </div>
+              <button type="button" onclick="toggleHighlightEmployee(null)" class="underline text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer shrink-0">顯示全部</button>
+            `;
+          } else {
+            focusBanner.classList.add('hidden');
+          }
+        } else {
+          focusBanner.classList.add('hidden');
+        }
+      } else {
+        hlBar.classList.add('hidden');
+        focusBanner.classList.add('hidden');
+      }
+
+      const container = document.getElementById('schedule-grid-container');
+      const week = getWeekInfo(state.currentWeekIdx);
+      const visibleDays = DAY_RANGES[state.dayRange] || DAY_RANGES.all;
+
+      if (state.scheduleViewMode === 'by_shift') {
+        if (state.orientation === 'horizontal') {
+          const leftColWidth = state.showDetails ? 'w-14 sm:w-40' : 'w-11 sm:w-20';
+          container.innerHTML = `
+            <table class="w-full table-fixed border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-[var(--border)] surface-subtle text-xs">
+                  <th class="${leftColWidth} py-2.5 px-1 sm:px-3 text-center sm:text-left border-r border-[var(--card-border)] font-semibold text-[var(--muted-foreground)]">班別</th>
+                  ${visibleDays.map(d => `
+                    <th class="py-2 px-0.5 sm:px-2 text-center font-semibold border-r last:border-r-0 border-[var(--card-border)] ${d >= 5 ? 'text-[var(--primary)]' : ''}">
+                      <div class="sm:inline">${SHORT_DAYS[d]}<span class="hidden sm:inline"> (${week.dates[d]})</span></div>
+                      <div class="sm:hidden text-[var(--muted-foreground)] font-normal tabular-nums leading-tight">${week.dayNums[d]}</div>
+                    </th>
+                  `).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${SHIFTS.map(shift => `
+                  <tr class="border-b last:border-b-0 border-[var(--card-border)] align-top">
+                    <td class="py-3 px-1 sm:px-3 border-r border-[var(--card-border)] text-center sm:text-left align-middle">
+                      <div class="font-bold text-xs sm:text-sm">${shift.name}</div>
+                      ${state.showDetails ? `<div class="hidden sm:block text-xs text-[var(--muted-foreground)] mt-1 leading-snug">${shift.detailNote}</div>` : ''}
+                    </td>
+                    ${visibleDays.map(d => `
+                      <td class="p-1 sm:p-2 border-r last:border-r-0 border-[var(--card-border)]">
+                        ${buildShiftCellInnerHtml(d, shift)}
+                      </td>
+                    `).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        } else {
+          container.innerHTML = `
+            <table class="w-full table-fixed border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-[var(--border)] surface-subtle text-xs">
+                  <th class="w-14 sm:w-28 py-2.5 px-1.5 sm:px-3 text-center sm:text-left border-r border-[var(--card-border)] font-semibold text-[var(--muted-foreground)]">日期</th>
+                  ${SHIFTS.map(s => `
+                    <th class="py-2.5 px-2 text-center font-bold border-r last:border-r-0 border-[var(--card-border)]">
+                      <div>${s.name}</div>
+                      ${state.showDetails ? `<div class="text-xs font-normal text-[var(--muted-foreground)]">${s.detailNote}</div>` : ''}
+                    </th>
+                  `).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${visibleDays.map(d => `
+                  <tr class="border-b last:border-b-0 border-[var(--card-border)] align-top">
+                    <td class="py-2.5 px-1.5 sm:px-3 border-r border-[var(--card-border)] text-center sm:text-left align-middle ${d >= 5 ? 'text-[var(--primary)]' : ''}">
+                      <div class="font-bold">${DAY_NAMES[d]}</div>
+                      <div class="text-xs text-[var(--muted-foreground)] tabular-nums">${week.dates[d]}</div>
+                    </td>
+                    ${SHIFTS.map(s => `
+                      <td class="p-1.5 sm:p-2 border-r last:border-r-0 border-[var(--card-border)]">
+                        ${buildShiftCellInnerHtml(d, s)}
+                      </td>
+                    `).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        }
+      } else {
+        // BY EMPLOYEE
+        if (state.orientation === 'horizontal') {
+          container.innerHTML = `
+            <table class="w-full table-fixed border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-[var(--border)] surface-subtle">
+                  <th class="w-16 sm:w-44 py-2.5 px-1.5 sm:px-3.5 text-left border-r border-[var(--card-border)] font-semibold">
+                    員工<span class="hidden sm:inline">（該週／一例一休）</span>
+                  </th>
+                  ${visibleDays.map(d => `
+                    <th class="py-2 px-0.5 sm:px-2 text-center font-semibold border-r last:border-r-0 border-[var(--card-border)] ${d >= 5 ? 'text-[var(--primary)]' : ''}">
+                      <div class="sm:inline">${SHORT_DAYS[d]}<span class="hidden sm:inline"> (${week.dates[d]})</span></div>
+                      <div class="sm:hidden text-[var(--muted-foreground)] font-normal tabular-nums leading-tight">${week.dayNums[d]}</div>
+                    </th>
+                  `).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${state.employees.map(emp => {
+                  const rMeta = ROLE_META[emp.role];
+                  const weekHrs = getEmpWeekHours(emp.id);
+                  const workedDays = getEmpWeekWorkedDays(emp.id);
+                  const prevHrs = getEmpPrevWeekHours(emp);
+                  return `
+                    <tr class="border-b last:border-b-0 border-[var(--card-border)]">
+                      <td class="py-2.5 px-1.5 sm:px-3.5 border-r border-[var(--card-border)] ${rMeta.edgeClass}">
+                        <div class="font-bold text-xs sm:text-sm truncate">${escapeHtml(emp.name)}</div>
+                        <div class="text-xs text-[var(--muted-foreground)] tabular-nums">
+                          <strong class="text-[var(--foreground)]">${weekHrs}h</strong> · ${workedDays}/5天<span class="hidden sm:inline"> (前週${prevHrs}h)</span>
+                        </div>
+                      </td>
+                      ${visibleDays.map(d => {
+                        const lEntry = getEmpLeaveEntry(emp, d);
+                        const dayAssigns = getEmpDayAssignments(emp.id, d);
+                        let cellContent = '';
+                        if (lEntry) {
+                          const isWish = lEntry.type === 'wish';
+                          cellContent = `<div class="min-h-[40px] py-1.5 px-0.5 sm:px-2 rounded-md sm:rounded-lg ${isWish ? 'tint-warning' : 'tint-dayoff'} flex items-center justify-center text-[var(--muted-foreground)]"><span>${isWish ? '希' : '休'}</span><span class="hidden sm:inline">${isWish ? '休' : '假'}</span></div>`;
+                        } else if (dayAssigns.length > 0) {
+                          cellContent = `<div class="space-y-1">${dayAssigns.map(a => `
+                            <div class="min-h-[40px] py-1 px-0.5 sm:px-2 rounded-md sm:rounded-lg chip-person flex flex-col items-center justify-center">
+                              <div class="font-bold"><span class="sm:hidden">${a.shift.shortTag}</span><span class="hidden sm:inline">${a.shift.name}${a.locked ? ' 📌' : ''}</span></div>
+                              <div class="text-xs text-[var(--muted-foreground)] tabular-nums leading-tight">
+                                <span class="sm:hidden">${formatTimeSpan(a.startH, a.endH, true)}</span>
+                                <span class="hidden sm:inline">${formatTimeSpan(a.startH, a.endH, false)}</span>
+                              </div>
+                            </div>
+                          `).join('')}</div>`;
+                        } else {
+                          cellContent = `<div class="min-h-[40px] flex items-center justify-center text-[var(--muted-foreground)] opacity-40">—</div>`;
+                        }
+                        return `<td onclick="openEmpDayModal('${emp.id}', ${d})" class="p-1 sm:p-2 border-r last:border-r-0 border-[var(--card-border)] surface-hover cursor-pointer">${cellContent}</td>`;
+                      }).join('')}
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          `;
+        } else {
+          container.innerHTML = `
+            <div class="overflow-x-auto">
+              <table class="w-full table-fixed min-w-[520px] border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-[var(--border)] surface-subtle">
+                    <th class="w-14 sm:w-24 py-2.5 px-1.5 sm:px-3 text-center sm:text-left border-r border-[var(--card-border)] font-semibold">日期</th>
+                    ${state.employees.map(emp => `
+                      <th class="py-2 px-1 text-center border-r last:border-r-0 border-[var(--card-border)]">
+                        <div class="font-bold truncate">${escapeHtml(emp.name)}</div>
+                        <div class="text-[var(--muted-foreground)] font-normal tabular-nums">${getEmpWeekHours(emp.id)}h · ${getEmpWeekWorkedDays(emp.id)}/5天</div>
+                      </th>
+                    `).join('')}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${visibleDays.map(d => `
+                    <tr class="border-b last:border-b-0 border-[var(--card-border)]">
+                      <td class="py-2.5 px-1.5 sm:px-3 border-r border-[var(--card-border)] text-center sm:text-left ${d >= 5 ? 'text-[var(--primary)]' : ''}">
+                        <div class="font-bold">${SHORT_DAYS[d]}</div>
+                        <div class="text-[var(--muted-foreground)] tabular-nums">${week.dates[d]}</div>
+                      </td>
+                      ${state.employees.map(emp => {
+                        const lEntry = getEmpLeaveEntry(emp, d);
+                        const dayAssigns = getEmpDayAssignments(emp.id, d);
+                        let cellContent = `<div class="min-h-[40px] flex items-center justify-center text-[var(--muted-foreground)] opacity-40">—</div>`;
+                        if (lEntry) {
+                          const isWish = lEntry.type === 'wish';
+                          cellContent = `<div class="min-h-[40px] rounded-md ${isWish ? 'tint-warning' : 'tint-dayoff'} flex items-center justify-center text-[var(--muted-foreground)]">${isWish ? '希休' : '休'}</div>`;
+                        } else if (dayAssigns.length > 0) {
+                          cellContent = `<div class="space-y-1">${dayAssigns.map(a => `
+                            <div class="min-h-[40px] py-1 rounded-md chip-person flex flex-col items-center justify-center">
+                              <div class="font-bold">${a.shift.name}</div>
+                              <div class="text-[var(--muted-foreground)] tabular-nums leading-tight">${formatTimeSpan(a.startH, a.endH, true)}</div>
+                            </div>
+                          `).join('')}</div>`;
+                        }
+                        return `<td onclick="openEmpDayModal('${emp.id}', ${d})" class="p-1 sm:p-1.5 border-r last:border-r-0 border-[var(--card-border)] surface-hover cursor-pointer">${cellContent}</td>`;
+                      }).join('')}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 2: Historical Hours Comparison
+    // -------------------------------------------------------------------------
+    function renderHistoryWorkspace() {
+      const weekIdx = state.currentWeekIdx;
+      const week = getWeekInfo(weekIdx);
+      const thisLeave = getTotalLeaveDays(weekIdx);
+      const prevLeave = weekIdx <= 0 ? 12 : getTotalLeaveDays(weekIdx - 1);
+      const leaveDiff = thisLeave - prevLeave;
+
+      document.getElementById('th-last-week').textContent = week.prevWeekLabel;
+
+      let leaveContext = '與前一週休假天數相當，AI 優先維持每人往常習慣時數。';
+      if (leaveDiff > 0) {
+        leaveContext = `該週休假／連休共 ${thisLeave} 人日（比前一週多 ${leaveDiff} 天），AI 已在符合基礎規則下讓可出勤人員彈性支援班次。`;
+      } else if (leaveDiff < 0) {
+        leaveContext = `該週休假共 ${thisLeave} 人日（比前一週少 ${Math.abs(leaveDiff)} 天），時數回歸個人平常習慣基準。`;
+      }
+
+      document.getElementById('history-summary-bar').innerHTML = `
+        <div class="space-y-0.5">
+          <div class="font-bold text-xs sm:text-sm">${week.fullLabel} · 個人工時對照紀錄</div>
+          <div class="text-[var(--muted-foreground)] leading-snug">${leaveContext}</div>
+        </div>
+        <button type="button" onclick="switchTab('staff')" class="px-3 py-2 rounded-lg surface-subtle surface-hover font-medium shrink-0 self-start sm:self-center cursor-pointer">
+          管理預休／連休 ➔
+        </button>
+      `;
+
+      const rowsData = state.employees.map(emp => {
+        const rMeta = ROLE_META[emp.role];
+        const prevHrs = getEmpPrevWeekHours(emp, weekIdx);
+        const currHrs = getEmpWeekHours(emp.id, weekIdx);
+        const workedDays = getEmpWeekWorkedDays(emp.id, weekIdx);
+        const monthAvg = Math.round(emp.lastMonthHours / 4);
+        const diff = currHrs - prevHrs;
+        const leaveCount = getEmpDaysOff(emp, weekIdx).length;
+
+        let diffBadge = '';
+        let reasonText = '';
+
+        if (diff === 0) {
+          diffBadge = `<span class="px-2 py-0.5 rounded-md tint-success font-semibold tabular-nums">持平 (0h)</span>`;
+          reasonText = `與前一週時數相同（出勤 ${workedDays}/5 天，符合一例一休）`;
+        } else if (diff > 0) {
+          const shiftNote = diff % 8 === 0 ? ` (+${diff / 8}班)` : '';
+          diffBadge = `<span class="px-2 py-0.5 rounded-md tint-warning font-semibold tabular-nums">+${diff}h${shiftNote}</span>`;
+          reasonText = leaveDiff > 0
+            ? `因他人請假／連休較多，彈性支援補位（出勤 ${workedDays}/5 天）`
+            : `依當週班別空缺彈性調配（出勤 ${workedDays}/5 天・單日 ≤ 8h）`;
+        } else {
+          const shiftNote = Math.abs(diff) % 8 === 0 ? ` (-${Math.abs(diff) / 8}班)` : '';
+          diffBadge = `<span class="px-2 py-0.5 rounded-md surface-subtle font-semibold tabular-nums">${diff}h${shiftNote}</span>`;
+          reasonText = leaveCount >= 3
+            ? `該週個人休假／連休較多（共休 ${leaveCount} 天・出勤 ${workedDays}/5 天）`
+            : `依當週分段／人力彈性微調（出勤 ${workedDays}/5 天）`;
+        }
+
+        return { emp, rMeta, prevHrs, currHrs, workedDays, monthAvg, diffBadge, reasonText };
+      });
+
+      document.getElementById('history-mobile-cards').innerHTML = rowsData.map(r => `
+        <article class="surface-card rounded-xl p-3.5 space-y-2.5 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full ${r.rMeta.dotClass}"></span>
+              <span class="font-bold text-sm">${escapeHtml(r.emp.name)}</span>
+              <span class="px-1.5 py-0.2 rounded ${r.rMeta.badgeClass}">${r.rMeta.label}</span>
+            </div>
+            ${r.diffBadge}
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 surface-subtle rounded-lg p-2.5 text-center tabular-nums">
+            <div>
+              <div class="text-[var(--muted-foreground)]">上月週均</div>
+              <div class="font-bold text-sm mt-0.5">${r.monthAvg}h</div>
+              <div class="text-[var(--muted-foreground)]">總 ${r.emp.lastMonthHours}h</div>
+            </div>
+            <div class="border-x border-[var(--card-border)]">
+              <div class="text-[var(--muted-foreground)]">前週時數</div>
+              <div class="font-bold text-sm mt-0.5">${r.prevHrs}h</div>
+              <div class="text-[var(--muted-foreground)]">參考基準</div>
+            </div>
+            <div>
+              <div class="text-[var(--muted-foreground)]">該週排定</div>
+              <div class="font-bold text-sm text-[var(--primary)] mt-0.5">${r.currHrs}h</div>
+              <div class="text-[var(--muted-foreground)]">出勤 ${r.workedDays}/5 天</div>
+            </div>
+          </div>
+
+          <div class="text-[var(--muted-foreground)]">${r.reasonText}</div>
+        </article>
+      `).join('');
+
+      document.getElementById('history-table-body').innerHTML = rowsData.map(r => {
+        const prevPct = Math.min(100, Math.round((r.prevHrs / 40) * 100));
+        const currPct = Math.min(100, Math.round((r.currHrs / 40) * 100));
+        return `
+          <tr class="border-b last:border-b-0 border-[var(--card-border)]">
+            <td class="p-3.5">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full ${r.rMeta.dotClass}"></span>
+                <span class="font-bold text-sm">${escapeHtml(r.emp.name)}</span>
+                <span class="px-1.5 py-0.2 rounded text-xs ${r.rMeta.badgeClass}">${r.rMeta.label}</span>
+              </div>
+            </td>
+            <td class="p-3.5 text-right tabular-nums text-[var(--muted-foreground)]">
+              <span class="font-medium text-[var(--foreground)]">${r.emp.lastMonthHours}h</span>
+              <span class="ml-1">（週均 ${r.monthAvg}h）</span>
+            </td>
+            <td class="p-3.5 text-right tabular-nums">
+              <span class="font-medium">${r.prevHrs}h</span>
+            </td>
+            <td class="p-3.5 text-right tabular-nums">
+              <div class="font-bold text-sm">${r.currHrs}h <span class="text-xs font-normal text-[var(--muted-foreground)]">（${r.workedDays}/5天）</span></div>
+              <div class="w-28 ml-auto mt-1 space-y-0.5">
+                <div class="h-1 rounded-full surface-subtle overflow-hidden">
+                  <div class="h-full opacity-45 bg-[var(--muted-foreground)]" style="width:${prevPct}%"></div>
+                </div>
+                <div class="h-1.5 rounded-full surface-subtle overflow-hidden">
+                  <div class="h-full bg-[var(--primary)]" style="width:${currPct}%"></div>
+                </div>
+              </div>
+            </td>
+            <td class="p-3.5 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                ${r.diffBadge}
+                <span class="text-[var(--muted-foreground)]">${r.reasonText}</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 3: Staff Management (新人/改名/離職/限制) + Leave Workspace
+    // -------------------------------------------------------------------------
+    function renderStaffWorkspace() {
+      const week = getWeekInfo(state.currentWeekIdx);
+      const ftCnt = state.employees.filter(e => e.role === 'ft').length;
+      const ptCnt = state.employees.filter(e => e.role === 'pt').length;
+      const stCnt = state.employees.filter(e => e.role === 'st').length;
+      document.getElementById('roster-count-summary').textContent =
+        `門市在職名單：共 ${state.employees.length} 人（全職 ${ftCnt}・兼職 ${ptCnt}・工讀生 ${stCnt}）`;
+      document.getElementById('staff-week-heading').textContent = `各員資料與當週休假（${week.shortLabel}）`;
+
+      // Sort future plans chronologically
+      const sortedPlans = [...state.leavePlans].sort((a, b) => a.startIso.localeCompare(b.startIso));
+      document.getElementById('future-plans-badge').textContent = `共 ${sortedPlans.length} 筆`;
+
+      // Detect dates where >= 3 employees have registered leave in the next 45 days
+      const dateCounts = {};
+      for (const emp of state.employees) {
+        for (const iso of Object.keys(emp.leaveMap)) {
+          if (iso >= '2026-12-07') {
+            dateCounts[iso] = (dateCounts[iso] || 0) + 1;
+          }
+        }
+      }
+      const crowdedDates = Object.entries(dateCounts)
+        .filter(([, cnt]) => cnt >= 3)
+        .sort(([a], [b]) => a.localeCompare(b));
+
+      const overlapAlert = document.getElementById('future-overlap-alert');
+      if (crowdedDates.length > 0) {
+        overlapAlert.classList.remove('hidden');
+        overlapAlert.innerHTML = `⚠️ 休假集中提醒：${crowdedDates.map(([iso, cnt]) => `<strong>${formatDateWithDay(iso)}</strong> 已有 ${cnt} 人休假`).join('、')}，排班時建議提前留意人力。`;
+      } else {
+        overlapAlert.classList.add('hidden');
+      }
+
+      const plansContainer = document.getElementById('future-plans-list');
+      if (sortedPlans.length === 0) {
+        plansContainer.innerHTML = `
+          <div class="p-3.5 rounded-xl surface-subtle text-xs text-[var(--muted-foreground)] text-center">
+            目前尚無未來預排休或連休紀錄，可點右上角「＋ 登記未來休假／連休」提前規劃。
+          </div>
+        `;
+      } else {
+        plansContainer.innerHTML = sortedPlans.map(plan => {
+          const emp = getEmployeeById(plan.empId);
+          if (!emp) return '';
+          const rMeta = ROLE_META[emp.role];
+          const daysCount = diffDaysISO(plan.startIso, plan.endIso) + 1;
+          const isConsecutive = daysCount > 1;
+          const dateText = isConsecutive
+            ? `${formatDateWithDay(plan.startIso)} ～ ${formatDateWithDay(plan.endIso)}`
+            : `${formatDateWithDay(plan.startIso)}`;
+          const isWish = plan.type === 'wish';
+
+          return `
+            <div class="p-3 rounded-xl surface-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0 ${rMeta.dotClass}"></span>
+                <span class="font-bold text-sm">${escapeHtml(emp.name)}</span>
+                <span class="font-semibold tabular-nums">${dateText}</span>
+                <span class="px-2 py-0.5 rounded-md font-semibold ${isConsecutive ? 'badge-ft' : 'surface-card'}">
+                  ${isConsecutive ? `連休 ${daysCount} 天` : '單日 1 天'}
+                </span>
+                ${plan.note ? `<span class="text-[var(--muted-foreground)]">· ${escapeHtml(plan.note)}</span>` : ''}
+              </div>
+
+              <div class="flex items-center gap-1.5 ml-auto shrink-0">
+                <button type="button" onclick="toggleLeavePlanStatus('${plan.id}')"
+                  title="點擊切換「希望排休 ／ 已確定排休」"
+                  class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition ${
+                    isWish ? 'tint-warning' : 'tint-success'
+                  }">
+                  ${isWish ? '希望排休（點此核准）' : '✓ 已確定排休'}
+                </button>
+                <button type="button" onclick="jumpToDateWeek('${plan.startIso}')"
+                  class="px-2.5 py-1 rounded-lg surface-card surface-hover font-medium cursor-pointer">
+                  看該週 ➔
+                </button>
+                <button type="button" onclick="removeLeavePlan('${plan.id}')"
+                  class="w-7 h-7 rounded-lg surface-card hover:text-[var(--error)] flex items-center justify-center cursor-pointer" title="刪除此筆預休">
+                  ✕
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render employee roster & weekly quick-tap cards
+      const container = document.getElementById('staff-cards-container');
+      container.innerHTML = state.employees.map(emp => {
+        const rMeta = ROLE_META[emp.role];
+        const currHrs = getEmpWeekHours(emp.id);
+        const shiftNames = emp.shifts.map(sid => getShiftById(sid)?.name).filter(Boolean).join('、');
+
+        const empPlans = sortedPlans.filter(p => p.empId === emp.id);
+        const upcomingSummary = empPlans.length > 0
+          ? empPlans.map(p => {
+              const cnt = diffDaysISO(p.startIso, p.endIso) + 1;
+              return cnt > 1
+                ? `${formatShortMD(p.startIso)}–${formatShortMD(p.endIso)}(連休${cnt}天)`
+                : `${formatShortMD(p.startIso)}(1天)`;
+            }).join('、')
+          : null;
+
+        return `
+          <article class="surface-card rounded-xl p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" onclick="openEditEmployeeModal('${emp.id}')" title="點擊修改姓名、身分或排班限制"
+                class="flex items-center gap-2 min-w-0 text-left hover:opacity-80 cursor-pointer">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0 ${rMeta.dotClass}"></span>
+                <span class="font-bold text-sm truncate underline decoration-dotted underline-offset-4">${escapeHtml(emp.name)}</span>
+                <span class="px-1.5 py-0.2 rounded text-xs font-medium ${rMeta.badgeClass}">${rMeta.label}</span>
+                <span class="text-xs text-[var(--muted-foreground)] tabular-nums">該週 <strong class="text-[var(--foreground)]">${currHrs}h</strong></span>
+              </button>
+
+              <div class="flex items-center gap-1 shrink-0 ml-auto">
+                <button type="button" onclick="openEditEmployeeModal('${emp.id}')" class="px-2.5 py-1 rounded-lg surface-subtle surface-hover text-xs font-semibold cursor-pointer">
+                  ✎ 編輯
+                </button>
+                <button type="button" onclick="openFutureLeaveModal('${emp.id}')" class="px-2.5 py-1 rounded-lg surface-subtle surface-hover text-xs font-medium cursor-pointer">
+                  ＋連休
+                </button>
+                <button type="button" onclick="openResignModal('${emp.id}')" class="px-2 py-1 rounded-lg surface-subtle hover:text-[var(--error)] text-xs text-[var(--muted-foreground)] cursor-pointer" title="離職移除">
+                  離職
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-7 gap-1.5">
+              ${SHORT_DAYS.map((sd, dIdx) => {
+                const lEntry = getEmpLeaveEntry(emp, dIdx);
+                const isWish = lEntry && lEntry.type === 'wish';
+                const btnTint = !lEntry
+                  ? 'surface-subtle surface-hover'
+                  : (isWish ? 'tint-warning' : 'tint-error');
+                const subLabel = !lEntry
+                  ? week.dayNums[dIdx]
+                  : (isWish ? '希休' : '排休');
+
+                return `
+                  <button type="button" onclick="toggleEmployeeDayOff('${emp.id}', ${dIdx})"
+                    class="min-h-[46px] py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex flex-col items-center justify-center ${btnTint}">
+                    <span>${sd}</span>
+                    <span class="text-xs font-normal ${lEntry ? '' : 'text-[var(--muted-foreground)]'} tabular-nums">${subLabel}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-[var(--muted-foreground)]">
+              <span>限制：可上${shiftNames}${emp.weekdayNoMorning ? '・平日禁早班' : ''}</span>
+              <span>習慣 ${emp.habitHours}h/週</span>
+            </div>
+            ${upcomingSummary ? `<div class="text-xs text-[var(--foreground)] font-medium pt-0.5">📌 未來預休：${upcomingSummary}</div>` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. Future Single-Day & Consecutive Leave Modal Handlers
+    // =========================================================================
+    function openFutureLeaveModal(preselectEmpId) {
+      const sel = document.getElementById('fl-emp-id');
+      sel.innerHTML = state.employees.map(e => `
+        <option value="${e.id}" ${e.id === preselectEmpId ? 'selected' : ''}>
+          ${escapeHtml(e.name)}（${ROLE_META[e.role].label}）
+        </option>
+      `).join('');
+
+      // Default to next week Monday as convenient starting point
+      const defaultStart = addDaysISO(BASE_MONDAY_ISO, Math.max(1, state.currentWeekIdx + 1) * 7);
+      const defaultEnd = addDaysISO(defaultStart, 2);
+      document.getElementById('fl-start-date').value = defaultStart;
+      document.getElementById('fl-end-date').value = defaultEnd;
+      document.getElementById('fl-note').value = '';
+
+      setFutureLeaveMode('range');
+      setFutureLeaveType('wish');
+      onFutureDateChange();
+      document.getElementById('future-leave-modal').classList.remove('hidden');
+    }
+
+    function setFutureLeaveMode(mode) {
+      state.flMode = mode;
+      const singleBtn = document.getElementById('fl-mode-single');
+      const rangeBtn = document.getElementById('fl-mode-range');
+      const endWrap = document.getElementById('fl-end-wrap');
+      const startLabel = document.getElementById('fl-start-label');
+
+      singleBtn.className = `py-2 rounded-xl font-semibold cursor-pointer transition ${
+        mode === 'single' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'surface-subtle text-[var(--muted-foreground)]'
+      }`;
+      rangeBtn.className = `py-2 rounded-xl font-semibold cursor-pointer transition ${
+        mode === 'range' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'surface-subtle text-[var(--muted-foreground)]'
+      }`;
+
+      if (mode === 'single') {
+        endWrap.classList.add('hidden');
+        startLabel.textContent = '休假日期';
+      } else {
+        endWrap.classList.remove('hidden');
+        startLabel.textContent = '開始日期';
+        const sVal = document.getElementById('fl-start-date').value;
+        const eVal = document.getElementById('fl-end-date').value;
+        if (sVal && (!eVal || eVal < sVal)) {
+          document.getElementById('fl-end-date').value = addDaysISO(sVal, 2);
+        }
+      }
+      onFutureDateChange();
+    }
+
+    function setFutureLeaveType(type) {
+      state.flType = type;
+      document.getElementById('fl-type-wish').className = `py-2 rounded-xl font-semibold cursor-pointer transition ${
+        type === 'wish' ? 'tint-warning font-bold' : 'surface-subtle text-[var(--muted-foreground)]'
+      }`;
+      document.getElementById('fl-type-confirmed').className = `py-2 rounded-xl font-semibold cursor-pointer transition ${
+        type === 'confirmed' ? 'tint-success font-bold' : 'surface-subtle text-[var(--muted-foreground)]'
+      }`;
+    }
+
+    function onFutureDateChange() {
+      const sVal = document.getElementById('fl-start-date').value;
+      let eVal = state.flMode === 'single' ? sVal : document.getElementById('fl-end-date').value;
+      const preview = document.getElementById('fl-days-preview');
+      if (!sVal) {
+        preview.textContent = '請選擇日期';
+        return;
+      }
+      if (!eVal || eVal < sVal) {
+        eVal = sVal;
+        if (state.flMode === 'range') document.getElementById('fl-end-date').value = sVal;
+      }
+      const cnt = diffDaysISO(sVal, eVal) + 1;
+      preview.innerHTML = cnt === 1
+        ? `📅 將於 <strong>${formatDateWithDay(sVal)}</strong> 登記單日休假（共 1 天），該週智慧排班會自動避開。`
+        : `📅 將於 <strong>${formatDateWithDay(sVal)} ～ ${formatDateWithDay(eVal)}</strong> 登記連續休假（<strong>共 ${cnt} 天</strong>），對應週次智慧排班將自動避開。`;
+    }
+
+    function submitFutureLeaveForm(event) {
+      event.preventDefault();
+      const empId = document.getElementById('fl-emp-id').value;
+      const emp = getEmployeeById(empId);
+      const startIso = document.getElementById('fl-start-date').value;
+      let endIso = state.flMode === 'single' ? startIso : document.getElementById('fl-end-date').value;
+      const note = document.getElementById('fl-note').value.trim();
+
+      if (!emp || !startIso) return;
+      if (!endIso || endIso < startIso) endIso = startIso;
+
+      const count = diffDaysISO(startIso, endIso) + 1;
+      if (count > 31) {
+        showToast('單次連休登記上限為 31 天。', 'warning');
+        return;
+      }
+
+      const planId = 'lp_' + Date.now();
+      state.leavePlans.push({
+        id: planId,
+        empId,
+        startIso,
+        endIso,
+        type: state.flType,
+        note
+      });
+
+      const affectedWeeks = new Set();
+      for (let i = 0; i < count; i++) {
+        const dIso = addDaysISO(startIso, i);
+        emp.leaveMap[dIso] = { type: state.flType, note, planId };
+        const wOff = getWeekOffsetForISO(dIso);
+        const dIdx = getWeekdayIdxFromISO(dIso);
+
+        // If that week already had shifts scheduled for this employee on that date, release them cleanly
+        if (state.schedulesByWeek[wOff]) {
+          for (const s of SHIFTS) {
+            const key = `${dIdx}_${s.id}`;
+            const before = (state.schedulesByWeek[wOff][key] || []).length;
+            state.schedulesByWeek[wOff][key] = (state.schedulesByWeek[wOff][key] || []).filter(a => a.empId !== empId);
+            if (before > state.schedulesByWeek[wOff][key].length) {
+              affectedWeeks.add(wOff);
+            }
+          }
+        }
+      }
+
+      // Re-run smart schedule silently on future pre-generated weeks that were impacted so they stay fresh
+      for (const wOff of affectedWeeks) {
+        if (wOff !== state.currentWeekIdx) {
+          runSmartSchedule(true, wOff);
+        }
+      }
+
+      saveStateToStorage();
+      closeModal('future-leave-modal');
+      renderAll();
+      showToast(
+        count > 1
+          ? `已登記「${emp.name}」${formatShortMD(startIso)}～${formatShortMD(endIso)} 連休 ${count} 天！排該週時 AI 會自動避開。`
+          : `已登記「${emp.name}」${formatShortMD(startIso)} 預排休 1 天！`,
+        'success'
+      );
+    }
+
+    function toggleLeavePlanStatus(planId) {
+      const plan = state.leavePlans.find(p => p.id === planId);
+      if (!plan) return;
+      plan.type = plan.type === 'wish' ? 'confirmed' : 'wish';
+      const emp = getEmployeeById(plan.empId);
+      if (emp) {
+        const count = diffDaysISO(plan.startIso, plan.endIso) + 1;
+        for (let i = 0; i < count; i++) {
+          const dIso = addDaysISO(plan.startIso, i);
+          if (emp.leaveMap[dIso]) emp.leaveMap[dIso].type = plan.type;
+        }
+      }
+      saveStateToStorage();
+      renderAll();
+    }
+
+    function removeLeavePlan(planId) {
+      const plan = state.leavePlans.find(p => p.id === planId);
+      if (!plan) return;
+      const emp = getEmployeeById(plan.empId);
+      if (emp) {
+        const count = diffDaysISO(plan.startIso, plan.endIso) + 1;
+        for (let i = 0; i < count; i++) {
+          const dIso = addDaysISO(plan.startIso, i);
+          delete emp.leaveMap[dIso];
+        }
+      }
+      state.leavePlans = state.leavePlans.filter(p => p.id !== planId);
+      saveStateToStorage();
+      renderAll();
+      showToast('已移除該筆預休紀錄。', 'info');
+    }
+
+    function jumpToDateWeek(iso) {
+      const targetOffset = Math.max(MIN_WEEK_OFFSET, Math.min(MAX_WEEK_OFFSET, getWeekOffsetForISO(iso)));
+      state.currentWeekIdx = targetOffset;
+      if (computeWeekStats(targetOffset).totalAssigned === 0) {
+        runSmartSchedule(true, targetOffset);
+      }
+      state.activeTab = 'schedule';
+      renderAll();
+      showToast(`已切換至 ${getWeekInfo(targetOffset).shortLabel}，預休／連休日期已自動納入班表！`, 'success');
+    }
+
+    // =========================================================================
+    // 7. In-Place Swap / Assign / Unleave Modal
+    // =========================================================================
+    function canCellAcceptSegment(dayIdx, shift, segStartH, segEndH, weekIdx = state.currentWeekIdx, ignoreItem = null) {
+      if (segEndH <= segStartH || segStartH < shift.start || segEndH > shift.end) return false;
+      const req = getRequiredStaff(shift, dayIdx);
+      const cell = getCellAssignments(dayIdx, shift.id, weekIdx);
+      for (let h = segStartH; h < segEndH; h++) {
+        let cov = 0;
+        for (const item of cell) {
+          if (ignoreItem && item === ignoreItem) continue;
+          const sp = getAssignmentSpan(item, shift);
+          if (sp.startH <= h && sp.endH >= h + 1) cov++;
+        }
+        if (cov >= req) return false;
+      }
+      return true;
+    }
+
+    function openSwapOrAssignModal(dayIdx, shiftId, targetEmpId, segStartH = null, segEndH = null) {
+      const shift = getShiftById(shiftId);
+      const cell = getCellAssignments(dayIdx, shiftId);
+      const targetItem = targetEmpId ? cell.find(a => a.empId === targetEmpId) : null;
+
+      let sH = segStartH;
+      let eH = segEndH;
+      if (targetItem && shift) {
+        const sp = getAssignmentSpan(targetItem, shift);
+        sH = sp.startH;
+        eH = sp.endH;
+      } else if (shift && (typeof sH !== 'number' || typeof eH !== 'number')) {
+        const missSegs = getShiftMissingSegments(dayIdx, shift);
+        if (missSegs.length > 0) {
+          sH = missSegs[0].startH;
+          eH = missSegs[0].endH;
+        } else {
+          sH = shift.start;
+          eH = shift.end;
+        }
+      }
+
+      state.activeSwapCtx = { dayIdx, shiftId, targetEmpId, segStartH: sH, segEndH: eH };
+      renderSwapModalContent();
+      document.getElementById('assign-modal').classList.remove('hidden');
+    }
+
+    function onModalFillSegmentChange(which) {
+      if (!state.activeSwapCtx) return;
+      const shift = getShiftById(state.activeSwapCtx.shiftId);
+      if (!shift) return;
+      let sH = Number(document.getElementById('modal-seg-start').value);
+      let eH = Number(document.getElementById('modal-seg-end').value);
+      if (sH >= eH) {
+        if (which === 'start') eH = Math.min(shift.end, sH + 1);
+        else sH = Math.max(shift.start, eH - 1);
+      }
+      state.activeSwapCtx.segStartH = sH;
+      state.activeSwapCtx.segEndH = eH;
+      renderSwapModalContent();
+    }
+
+    function applyAssignedTimeSpan(resetFull = false) {
+      if (!state.activeSwapCtx) return;
+      const { dayIdx, shiftId, targetEmpId } = state.activeSwapCtx;
+      const shift = getShiftById(shiftId);
+      const emp = getEmployeeById(targetEmpId);
+      const cell = getCellAssignments(dayIdx, shiftId);
+      const targetItem = cell.find(a => a.empId === targetEmpId);
+      if (!shift || !emp || !targetItem) return;
+
+      const newStartH = resetFull ? shift.start : Number(document.getElementById('modal-seg-start').value);
+      const newEndH = resetFull ? shift.end : Number(document.getElementById('modal-seg-end').value);
+
+      if (newEndH <= newStartH) {
+        showToast('下班時間必須晚於上班時間。', 'warning');
+        return;
+      }
+      if (!canCellAcceptSegment(dayIdx, shift, newStartH, newEndH, state.currentWeekIdx, targetItem)) {
+        showToast('該時段人數已滿，若要恢復整班請先移除同班另一位接班人員。', 'warning');
+        return;
+      }
+
+      const otherDayHrs = getEmpDayHours(emp.id, dayIdx) - getAssignmentSpan(targetItem, shift).hours;
+      if (otherDayHrs + (newEndH - newStartH) > DAILY_MAX_HOURS) {
+        showToast(`超過單日 ${DAILY_MAX_HOURS}h 上限。`, 'warning');
+        return;
+      }
+
+      const check = evaluateCandidate(emp, dayIdx, shift, state.currentWeekIdx, {
+        startH: newStartH,
+        endH: newEndH,
+        excludeEmpId: emp.id,
+        ignoreItemRef: targetItem,
+        ignoreLeave: true,
+        ignorePref: true
+      });
+      if (!check.allowed && check.code !== 'max_8h') {
+        showToast(`無法設定此時段：${check.reason}`, 'warning');
+        return;
+      }
+
+      targetItem.startH = newStartH;
+      targetItem.endH = newEndH;
+      if (newStartH !== shift.start || newEndH !== shift.end) {
+        targetItem.locked = true; // 自動固定分段班，避免 AI 重排覆蓋
+      }
+      cell.sort((a, b) => (a.startH ?? shift.start) - (b.startH ?? shift.start));
+
+      saveStateToStorage();
+      renderAll();
+
+      const missSegs = getShiftMissingSegments(dayIdx, shift);
+      if (missSegs.length > 0) {
+        state.activeSwapCtx = {
+          dayIdx,
+          shiftId,
+          targetEmpId: null,
+          segStartH: missSegs[0].startH,
+          segEndH: missSegs[0].endH
+        };
+        renderSwapModalContent();
+        showToast(
+          `已將「${emp.name}」設為 ${formatTimeSpan(newStartH, newEndH, false)}（${newEndH - newStartH}h），請直接點選下方人員補上 ${formatTimeSpan(missSegs[0].startH, missSegs[0].endH, false)} 接班！`,
+          'success'
+        );
+      } else {
+        closeModal('assign-modal');
+        showToast(`已更新「${emp.name}」當日時段為 ${formatTimeSpan(newStartH, newEndH, false)}（${newEndH - newStartH}h）。`, 'success');
+      }
+    }
+
+    function renderSwapModalContent() {
+      if (!state.activeSwapCtx) return;
+      const { dayIdx, shiftId, targetEmpId } = state.activeSwapCtx;
+      const shift = getShiftById(shiftId);
+      const week = getWeekInfo(state.currentWeekIdx);
+      const cell = getCellAssignments(dayIdx, shiftId);
+      const targetItem = targetEmpId ? cell.find(a => a.empId === targetEmpId) : null;
+      const targetEmp = targetEmpId ? getEmployeeById(targetEmpId) : null;
+      const actionVerb = targetEmp ? '替換' : '排入';
+
+      const segStartH = typeof state.activeSwapCtx.segStartH === 'number' ? state.activeSwapCtx.segStartH : shift.start;
+      const segEndH = typeof state.activeSwapCtx.segEndH === 'number' ? state.activeSwapCtx.segEndH : shift.end;
+      const segHours = Math.max(1, segEndH - segStartH);
+      const isPartial = segStartH !== shift.start || segEndH !== shift.end;
+
+      document.getElementById('assign-modal-header').innerHTML = `
+        <div>
+          <h3 class="text-sm sm:text-base font-bold">
+            ${DAY_NAMES[dayIdx]} (${week.dates[dayIdx]}) · ${shift.name}
+            ${targetEmp ? ` · ${escapeHtml(targetEmp.name)}` : ` · 補派 (${formatTimeSpan(segStartH, segEndH, false)})`}
+          </h3>
+          ${targetEmp
+            ? `<p class="text-xs text-[var(--muted-foreground)] mt-0.5">可調整「${escapeHtml(targetEmp.name)}」當日上班時段（如拆班交接），或點選下方人員替換</p>`
+            : `<p class="text-xs text-[var(--muted-foreground)] mt-0.5">排入時段 <strong>${formatTimeSpan(segStartH, segEndH, false)}（${segHours}h）</strong>，嚴格遵守一例一休單週 ≤ 5 天</p>`}
+        </div>
+        <button type="button" onclick="closeModal('assign-modal')" class="w-8 h-8 rounded-lg surface-subtle flex items-center justify-center text-xs shrink-0 cursor-pointer">✕</button>
+      `;
+
+      const startOpts = [];
+      for (let h = shift.start; h < shift.end; h++) {
+        startOpts.push(`<option value="${h}" ${h === segStartH ? 'selected' : ''}>${formatHour2(h)}:00</option>`);
+      }
+      const endOpts = [];
+      for (let h = shift.start + 1; h <= shift.end; h++) {
+        endOpts.push(`<option value="${h}" ${h === segEndH ? 'selected' : ''}>${formatHour2(h)}:00</option>`);
+      }
+
+      const timeEditorHtml = targetEmp && targetItem ? `
+        <div class="p-3 rounded-xl surface-subtle space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold">⏰ 當日上班時段（可拆班交接，如 07:00–12:00）</span>
+            <span class="font-bold text-[var(--primary)] tabular-nums">${segHours} 小時</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="modal-seg-start" class="px-2.5 py-1.5 rounded-lg surface-card font-semibold tabular-nums cursor-pointer">${startOpts.join('')}</select>
+            <span class="text-[var(--muted-foreground)]">～</span>
+            <select id="modal-seg-end" class="px-2.5 py-1.5 rounded-lg surface-card font-semibold tabular-nums cursor-pointer">${endOpts.join('')}</select>
+            <button type="button" onclick="applyAssignedTimeSpan(false)"
+              class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">
+              儲存時段
+            </button>
+            ${isPartial ? `
+              <button type="button" onclick="applyAssignedTimeSpan(true)"
+                class="px-2.5 py-1.5 rounded-lg surface-card surface-hover font-medium cursor-pointer">
+                恢復整班
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      ` : `
+        <div class="p-2.5 rounded-xl surface-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-semibold">⏰ 排入時段：</span>
+          <div class="flex items-center gap-1.5">
+            <select id="modal-seg-start" onchange="onModalFillSegmentChange('start')" class="px-2.5 py-1.5 rounded-lg surface-card font-semibold tabular-nums cursor-pointer">${startOpts.join('')}</select>
+            <span class="text-[var(--muted-foreground)]">～</span>
+            <select id="modal-seg-end" onchange="onModalFillSegmentChange('end')" class="px-2.5 py-1.5 rounded-lg surface-card font-semibold tabular-nums cursor-pointer">${endOpts.join('')}</select>
+            <span class="px-2 py-1 rounded-md surface-card font-bold text-[var(--primary)] tabular-nums">${segHours}h</span>
+          </div>
+        </div>
+      `;
+
+      const targetActionsHtml = targetEmp && targetItem ? `
+        <div class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 pb-3 border-b border-[var(--card-border)] text-xs">
+          <button type="button" onclick="toggleLockShift(${dayIdx}, '${shiftId}', '${targetEmp.id}'); renderSwapModalContent();"
+            class="min-h-[38px] px-2.5 py-1.5 rounded-xl surface-subtle surface-hover font-medium cursor-pointer text-center">
+            ${targetItem.locked ? '📌 取消固定' : '📌 固定此班'}
+          </button>
+          <button type="button" onclick="markLeaveFromModal('${targetEmp.id}', ${dayIdx})"
+            class="min-h-[38px] px-2.5 py-1.5 rounded-xl tint-warning font-medium cursor-pointer text-center">
+            改請假
+          </button>
+          <button type="button" onclick="unassignEmployee(${dayIdx}, '${shiftId}', '${targetEmp.id}'); closeModal('assign-modal');"
+            class="min-h-[38px] px-2.5 py-1.5 rounded-xl tint-error font-medium cursor-pointer sm:ml-auto text-center">
+            移除
+          </button>
+        </div>
+      ` : '';
+
+      const eligible = [];
+      const onLeaveList = [];
+      const otherList = [];
+
+      for (const emp of state.employees) {
+        if (cell.some(a => a.empId === emp.id)) continue;
+        const currHrs = getEmpWeekHours(emp.id);
+        const workedDays = getEmpWeekWorkedDays(emp.id);
+        const alreadyToday = getEmpDayHours(emp.id, dayIdx) > 0;
+        const nextWorkedDays = alreadyToday ? workedDays : workedDays + 1;
+        const prevHrs = getEmpPrevWeekHours(emp);
+        const leaveEntry = getEmpLeaveEntry(emp, dayIdx);
+
+        if (leaveEntry) {
+          const afterUnleave = evaluateCandidate(emp, dayIdx, shift, state.currentWeekIdx, {
+            ignoreLeave: true,
+            ignorePref: true,
+            startH: segStartH,
+            endH: segEndH
+          });
+          onLeaveList.push({
+            emp,
+            currHrs,
+            leaveEntry,
+            canAssignDirectly: afterUnleave.allowed,
+            hardBlockReason: afterUnleave.allowed ? null : afterUnleave.reason
+          });
+          continue;
+        }
+
+        const evalRes = evaluateCandidate(emp, dayIdx, shift, state.currentWeekIdx, {
+          startH: segStartH,
+          endH: segEndH
+        });
+        if (evalRes.allowed) {
+          const diffFromPrev = (currHrs - prevHrs) / 8;
+          eligible.push({
+            emp,
+            currHrs,
+            workedDays,
+            nextWorkedDays,
+            prevHrs,
+            hasClopen: evalRes.hasClopen,
+            sortKey: diffFromPrev + (evalRes.hasClopen ? 3 : 0)
+          });
+        } else {
+          otherList.push({
+            emp,
+            reason: evalRes.reason,
+            canTempOverride: Boolean(evalRes.canTempOverride)
+          });
+        }
+      }
+      eligible.sort((a, b) => a.sortKey - b.sortKey);
+
+      const eligibleHtml = eligible.length === 0
+        ? `<div class="p-3 rounded-xl surface-subtle text-xs text-[var(--muted-foreground)]">目前無直接可排人選，可從下方休假或其他人員直接恢復排入。</div>`
+        : `<div class="space-y-2">
+            ${eligible.map(c => {
+              const rMeta = ROLE_META[c.emp.role];
+              const actionCall = targetEmp
+                ? `confirmSwap('${targetEmp.id}', '${c.emp.id}', false)`
+                : `confirmFill('${c.emp.id}', false)`;
+              return `
+                <button type="button" onclick="${actionCall}"
+                  class="w-full min-h-[50px] p-3 rounded-xl chip-person ${rMeta.edgeClass} flex items-center justify-between gap-2 text-left text-xs cursor-pointer transition">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-sm">${escapeHtml(c.emp.name)}</span>
+                      <span class="px-1.5 py-0.2 rounded ${rMeta.badgeClass}">${rMeta.label}</span>
+                      ${c.hasClopen ? `<span class="text-[var(--warning)]">⚠️ 晚接早</span>` : ''}
+                    </div>
+                    <div class="text-[var(--muted-foreground)] tabular-nums mt-0.5">
+                      該週 ${c.currHrs}h ➔ <strong class="text-[var(--foreground)]">${c.currHrs + segHours}h</strong>
+                      · 出勤 ${c.workedDays} ➔ <strong>${c.nextWorkedDays}/5 天</strong>
+                    </div>
+                  </div>
+                  <span class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold shrink-0">${actionVerb}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>`;
+
+      const onLeaveHtml = onLeaveList.length === 0 ? '' : `
+        <div class="space-y-1.5 pt-2 border-t border-[var(--card-border)]">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)]">🏖️ 本日休假中（可直接取消休假排入）</div>
+          <div class="space-y-1.5">
+            ${onLeaveList.map(item => {
+              const rMeta = ROLE_META[item.emp.role];
+              const statusTag = item.leaveEntry.type === 'wish' ? '希望休' : '已排休';
+              const directBtn = item.canAssignDirectly
+                ? `<button type="button" onclick="unleaveAndActInModal('${item.emp.id}', ${dayIdx}, true)"
+                     class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">
+                     取消休假並${actionVerb}
+                   </button>`
+                : `<span class="text-[var(--muted-foreground)]">${escapeHtml(item.hardBlockReason)}</span>`;
+
+              return `
+                <div class="p-2.5 rounded-xl surface-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2 h-2 rounded-full shrink-0 ${rMeta.dotClass}"></span>
+                    <span class="font-semibold">${escapeHtml(item.emp.name)}</span>
+                    <span class="px-1.5 py-0.2 rounded surface-card text-[var(--muted-foreground)]">${statusTag}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 ml-auto">
+                    <button type="button" onclick="unleaveAndActInModal('${item.emp.id}', ${dayIdx}, false)"
+                      class="px-2.5 py-1.5 rounded-lg surface-card surface-hover font-medium cursor-pointer">
+                      僅取消休假
+                    </button>
+                    ${directBtn}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      const otherHtml = otherList.length === 0 ? '' : `
+        <details class="pt-2 border-t border-[var(--card-border)] text-xs">
+          <summary class="cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)] py-1.5 select-none">
+            ▸ 其他不可排人員與原因（${otherList.length} 人）
+          </summary>
+          <div class="mt-2 space-y-1.5">
+            ${otherList.map(b => {
+              const tempAction = b.canTempOverride
+                ? (targetEmp ? `confirmSwap('${targetEmp.id}', '${b.emp.id}', true)` : `confirmFill('${b.emp.id}', true)`)
+                : '';
+              return `
+                <div class="px-3 py-2 rounded-lg surface-subtle flex items-center justify-between gap-2">
+                  <div>
+                    <span class="font-medium">${escapeHtml(b.emp.name)}</span>
+                    <span class="text-[var(--muted-foreground)] ml-1.5">${escapeHtml(b.reason)}</span>
+                  </div>
+                  ${b.canTempOverride
+                    ? `<button type="button" onclick="${tempAction}" class="px-2.5 py-1 rounded-md surface-card surface-hover font-semibold shrink-0 cursor-pointer">臨時${actionVerb}</button>`
+                    : `<span class="text-[var(--muted-foreground)] shrink-0">不可排</span>`}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </details>
+      `;
+
+      document.getElementById('assign-modal-body').innerHTML = `
+        ${timeEditorHtml}
+        ${targetActionsHtml}
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)]">${targetEmp ? `可替換人選（${formatTimeSpan(segStartH, segEndH, false)}）` : `可排入人選（${formatTimeSpan(segStartH, segEndH, false)}）`}</div>
+          ${eligibleHtml}
+        </div>
+        ${onLeaveHtml}
+        ${otherHtml}
+      `;
+    }
+
+    function clearEmpLeaveOnDay(emp, dayIdx, weekIdx = state.currentWeekIdx) {
+      const iso = getWeekInfo(weekIdx).isoDates[dayIdx];
+      delete emp.leaveMap[iso];
+    }
+
+    function unleaveAndActInModal(empId, dayIdx, alsoAssign) {
+      const emp = getEmployeeById(empId);
+      if (!emp) return;
+      clearEmpLeaveOnDay(emp, dayIdx);
+      saveStateToStorage();
+
+      if (!alsoAssign || !state.activeSwapCtx) {
+        renderAll();
+        renderSwapModalContent();
+        return;
+      }
+
+      const { targetEmpId } = state.activeSwapCtx;
+      if (targetEmpId) {
+        confirmSwap(targetEmpId, empId, true);
+      } else {
+        confirmFill(empId, true);
+      }
+    }
+
+    function confirmSwap(oldEmpId, newEmpId, allowTempPref = false) {
+      if (!state.activeSwapCtx) return;
+      const { dayIdx, shiftId } = state.activeSwapCtx;
+      const shift = getShiftById(shiftId);
+      const newEmp = getEmployeeById(newEmpId);
+      const oldEmp = getEmployeeById(oldEmpId);
+      if (!shift || !newEmp) return;
+
+      const cell = getCellAssignments(dayIdx, shiftId);
+      const idx = cell.findIndex(a => a.empId === oldEmpId);
+      if (idx < 0) return;
+
+      const sp = getAssignmentSpan(cell[idx], shift);
+      const check = evaluateCandidate(newEmp, dayIdx, shift, state.currentWeekIdx, {
+        ignorePref: allowTempPref,
+        startH: sp.startH,
+        endH: sp.endH
+      });
+      if (!check.allowed) return;
+
+      const isPartial = sp.startH !== shift.start || sp.endH !== shift.end;
+      cell[idx] = { empId: newEmpId, locked: isPartial || Boolean(cell[idx].locked), startH: sp.startH, endH: sp.endH };
+      cell.sort((a, b) => (a.startH ?? shift.start) - (b.startH ?? shift.start));
+
+      saveStateToStorage();
+      closeModal('assign-modal');
+      renderAll();
+      showToast(`已將${DAY_NAMES[dayIdx]}${shift.name}（${formatTimeSpan(sp.startH, sp.endH, false)}）「${oldEmp ? oldEmp.name : ''}」換為「${newEmp.name}」。`, 'success');
+    }
+
+    function confirmFill(newEmpId, allowTempPref = false) {
+      if (!state.activeSwapCtx) return;
+      const { dayIdx, shiftId } = state.activeSwapCtx;
+      const shift = getShiftById(shiftId);
+      const newEmp = getEmployeeById(newEmpId);
+      if (!shift || !newEmp) return;
+
+      const segStartH = typeof state.activeSwapCtx.segStartH === 'number' ? state.activeSwapCtx.segStartH : shift.start;
+      const segEndH = typeof state.activeSwapCtx.segEndH === 'number' ? state.activeSwapCtx.segEndH : shift.end;
+
+      if (!canCellAcceptSegment(dayIdx, shift, segStartH, segEndH)) return;
+      const check = evaluateCandidate(newEmp, dayIdx, shift, state.currentWeekIdx, {
+        ignorePref: allowTempPref,
+        startH: segStartH,
+        endH: segEndH
+      });
+      if (!check.allowed) return;
+
+      const cell = getCellAssignments(dayIdx, shiftId);
+      const isPartial = segStartH !== shift.start || segEndH !== shift.end;
+      cell.push({ empId: newEmpId, locked: isPartial, startH: segStartH, endH: segEndH });
+      cell.sort((a, b) => (a.startH ?? shift.start) - (b.startH ?? shift.start));
+
+      saveStateToStorage();
+      const remSegs = getShiftMissingSegments(dayIdx, shift);
+      if (remSegs.length === 0) {
+        closeModal('assign-modal');
+        showToast(`已排入「${newEmp.name}」（${formatTimeSpan(segStartH, segEndH, false)}）。`, 'success');
+      } else {
+        state.activeSwapCtx.segStartH = remSegs[0].startH;
+        state.activeSwapCtx.segEndH = remSegs[0].endH;
+        renderSwapModalContent();
+      }
+      renderAll();
+    }
+
+    function markLeaveFromModal(empId, dayIdx) {
+      const emp = getEmployeeById(empId);
+      if (!emp) return;
+      if (!getEmpLeaveEntry(emp, dayIdx)) {
+        toggleEmployeeDayOff(empId, dayIdx);
+      }
+      if (state.activeSwapCtx) {
+        const shift = getShiftById(state.activeSwapCtx.shiftId);
+        const missSegs = shift ? getShiftMissingSegments(dayIdx, shift) : [];
+        state.activeSwapCtx.targetEmpId = null;
+        if (missSegs.length > 0) {
+          state.activeSwapCtx.segStartH = missSegs[0].startH;
+          state.activeSwapCtx.segEndH = missSegs[0].endH;
+        }
+        renderSwapModalContent();
+      }
+    }
+
+    function unassignEmployee(dayIdx, shiftId, empId) {
+      const sched = getWeekSchedule();
+      const key = `${dayIdx}_${shiftId}`;
+      sched[key] = (sched[key] || []).filter(item => item.empId !== empId);
+      saveStateToStorage();
+      renderAll();
+    }
+
+    function toggleLockShift(dayIdx, shiftId, empId) {
+      const cell = getCellAssignments(dayIdx, shiftId);
+      const target = cell.find(a => a.empId === empId);
+      if (target) {
+        target.locked = !target.locked;
+        saveStateToStorage();
+        renderAll();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Employee-Day Modal
+    // -------------------------------------------------------------------------
+    function openEmpDayModal(empId, dayIdx) {
+      state.activeEmpDay = { empId, dayIdx };
+      renderEmpDayModalContent();
+      document.getElementById('emp-day-modal').classList.remove('hidden');
+    }
+
+    function renderEmpDayModalContent() {
+      if (!state.activeEmpDay) return;
+      const { empId, dayIdx } = state.activeEmpDay;
+      const emp = getEmployeeById(empId);
+      if (!emp) return;
+
+      const week = getWeekInfo(state.currentWeekIdx);
+      const lEntry = getEmpLeaveEntry(emp, dayIdx);
+      const isOff = Boolean(lEntry);
+      const dayAssigns = getEmpDayAssignments(empId, dayIdx);
+      const workedDays = getEmpWeekWorkedDays(empId);
+      const weekHrs = getEmpWeekHours(empId);
+
+      document.getElementById('emp-day-modal-header').innerHTML = `
+        <div>
+          <h3 class="text-sm sm:text-base font-bold">${escapeHtml(emp.name)} · ${DAY_NAMES[dayIdx]} (${week.dates[dayIdx]})</h3>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">該週出勤 <strong>${workedDays}/5 天</strong> · 共 <strong>${weekHrs}h</strong>（一例一休上限 5 天）</p>
+        </div>
+        <button type="button" onclick="closeModal('emp-day-modal')" class="w-8 h-8 rounded-lg surface-subtle flex items-center justify-center text-xs cursor-pointer">✕</button>
+      `;
+
+      const shiftOptionsHtml = SHIFTS.map(s => {
+        const cell = getCellAssignments(dayIdx, s.id);
+        const myAsg = dayAssigns.find(a => a.shift.id === s.id);
+
+        if (myAsg) {
+          return `
+            <div class="min-h-[48px] p-3 rounded-xl tint-success flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                <span class="font-bold">${s.name}</span>
+                <span class="ml-1.5 tabular-nums font-semibold">${formatTimeSpan(myAsg.startH, myAsg.endH, false)}（${myAsg.hours}h）</span>
+              </div>
+              <div class="flex items-center gap-1.5 ml-auto">
+                <button type="button" onclick="closeModal('emp-day-modal'); openSwapOrAssignModal(${dayIdx}, '${s.id}', '${emp.id}');"
+                  class="px-2.5 py-1.5 rounded-lg surface-card font-semibold cursor-pointer">改時段</button>
+                <button type="button" onclick="unassignEmployee(${dayIdx}, '${s.id}', '${emp.id}'); closeModal('emp-day-modal');"
+                  class="px-2.5 py-1.5 rounded-lg tint-error font-semibold cursor-pointer">移除</button>
+              </div>
+            </div>
+          `;
+        }
+
+        const missSegs = getShiftMissingSegments(dayIdx, s);
+        const targetSeg = missSegs.length > 0 ? missSegs[0] : { startH: s.start, endH: s.end };
+        const evalRes = evaluateCandidate(emp, dayIdx, s, state.currentWeekIdx, {
+          ignoreLeave: true,
+          ignorePref: true,
+          startH: targetSeg.startH,
+          endH: targetSeg.endH
+        });
+        if (!evalRes.allowed) {
+          return `
+            <div class="min-h-[44px] p-3 rounded-xl surface-subtle opacity-60 flex items-center justify-between text-xs">
+              <span>${s.name}</span>
+              <span class="text-[var(--muted-foreground)]">${escapeHtml(evalRes.reason)}</span>
+            </div>
+          `;
+        }
+
+        const btnLabel = isOff ? '取消休假並排入' : '排入';
+        if (missSegs.length > 0) {
+          return `
+            <button type="button" onclick="assignDirectFromEmpModal('${s.id}', '${emp.id}', ${dayIdx}, ${targetSeg.startH}, ${targetSeg.endH})"
+              class="w-full min-h-[46px] p-3 rounded-xl chip-person flex items-center justify-between text-xs cursor-pointer">
+              <span class="font-bold">${s.name}（缺 ${formatTimeSpan(targetSeg.startH, targetSeg.endH, false)}）</span>
+              <span class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">${btnLabel}</span>
+            </button>
+          `;
+        }
+
+        const unlocked = cell.filter(a => !a.locked);
+        return `
+          <div class="min-h-[46px] p-3 rounded-xl surface-subtle flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold">${s.name}（已滿）</span>
+            <div class="flex flex-wrap gap-1.5">
+              ${unlocked.length === 0
+                ? `<span class="text-[var(--muted-foreground)]">已固定📌</span>`
+                : unlocked.map(ua => {
+                    const te = getEmployeeById(ua.empId);
+                    return `
+                      <button type="button" onclick="swapDirectFromEmpModal(${dayIdx}, '${s.id}', '${ua.empId}', '${emp.id}')"
+                        class="px-2.5 py-1.5 rounded-lg surface-card hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] font-semibold cursor-pointer">
+                        ${isOff ? '銷假換' : '換'}${te ? escapeHtml(te.name) : ''}
+                      </button>
+                    `;
+                  }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('emp-day-modal-body').innerHTML = `
+        <button type="button" onclick="toggleEmployeeDayOff('${emp.id}', ${dayIdx}); renderEmpDayModalContent();"
+          class="w-full min-h-[46px] p-3 rounded-xl text-xs font-semibold flex items-center justify-between cursor-pointer ${isOff ? 'tint-error' : 'surface-subtle surface-hover'}">
+          <span>🏖️ ${isOff ? `目前為休假狀態${lEntry.note ? `（${escapeHtml(lEntry.note)}）` : ''}` : '設為本日請假／休假'}</span>
+          <span class="px-2.5 py-1 rounded-lg surface-card">${isOff ? '取消休假' : '設為休假'}</span>
+        </button>
+        <div class="space-y-2 pt-1">
+          ${shiftOptionsHtml}
+        </div>
+      `;
+    }
+
+    function assignDirectFromEmpModal(shiftId, empId, dayIdx, segStartH = null, segEndH = null) {
+      const shift = getShiftById(shiftId);
+      const emp = getEmployeeById(empId);
+      if (!shift || !emp) return;
+      const sH = typeof segStartH === 'number' ? segStartH : shift.start;
+      const eH = typeof segEndH === 'number' ? segEndH : shift.end;
+      if (!canCellAcceptSegment(dayIdx, shift, sH, eH)) return;
+
+      clearEmpLeaveOnDay(emp, dayIdx);
+      if (!evaluateCandidate(emp, dayIdx, shift, state.currentWeekIdx, { ignorePref: true, startH: sH, endH: eH }).allowed) return;
+      const cell = getCellAssignments(dayIdx, shiftId);
+      cell.push({ empId, locked: (sH !== shift.start || eH !== shift.end), startH: sH, endH: eH });
+      cell.sort((a, b) => (a.startH ?? shift.start) - (b.startH ?? shift.start));
+      saveStateToStorage();
+      closeModal('emp-day-modal');
+      renderAll();
+    }
+
+    function swapDirectFromEmpModal(dayIdx, shiftId, oldEmpId, newEmpId) {
+      const shift = getShiftById(shiftId);
+      const newEmp = getEmployeeById(newEmpId);
+      if (!shift || !newEmp) return;
+
+      const cell = getCellAssignments(dayIdx, shiftId);
+      const idx = cell.findIndex(a => a.empId === oldEmpId);
+      if (idx < 0) return;
+      const sp = getAssignmentSpan(cell[idx], shift);
+
+      clearEmpLeaveOnDay(newEmp, dayIdx);
+      if (!evaluateCandidate(newEmp, dayIdx, shift, state.currentWeekIdx, { ignorePref: true, startH: sp.startH, endH: sp.endH }).allowed) return;
+      cell[idx] = { empId: newEmpId, locked: (sp.startH !== shift.start || sp.endH !== shift.end), startH: sp.startH, endH: sp.endH };
+      cell.sort((a, b) => (a.startH ?? shift.start) - (b.startH ?? shift.start));
+      saveStateToStorage();
+      closeModal('emp-day-modal');
+      renderAll();
+    }
+
+    // =========================================================================
+    // 8. Staff & Leave Mutations
+    // =========================================================================
+    function toggleEmployeeDayOff(empId, dayIdx) {
+      const emp = getEmployeeById(empId);
+      if (!emp) return;
+      const iso = getWeekInfo(state.currentWeekIdx).isoDates[dayIdx];
+
+      if (emp.leaveMap[iso]) {
+        delete emp.leaveMap[iso];
+      } else {
+        emp.leaveMap[iso] = { type: 'confirmed', note: '' };
+        let released = 0;
+        const sched = getWeekSchedule();
+        for (const s of SHIFTS) {
+          const key = `${dayIdx}_${s.id}`;
+          const before = (sched[key] || []).length;
+          sched[key] = (sched[key] || []).filter(item => item.empId !== empId);
+          released += (before - sched[key].length);
+        }
+        if (released > 0) {
+          showToast(`已將「${emp.name}」${DAY_NAMES[dayIdx]}設為休假並空出原班次。`, 'warning');
+        }
+      }
+      saveStateToStorage();
+      renderAll();
+    }
+
+    state.formWeekDaysOff = [];
+    state.pendingResignEmpId = null;
+
+    function renderFormWeekDaysPicker() {
+      const week = getWeekInfo(state.currentWeekIdx);
+      document.getElementById('emp-form-week-leave-label').textContent =
+        `當週排休設定（${week.shortLabel}，點選標記休假）`;
+      const wrap = document.getElementById('emp-form-week-days');
+      wrap.innerHTML = SHORT_DAYS.map((sd, dIdx) => {
+        const isOff = state.formWeekDaysOff.includes(dIdx);
+        return `
+          <button type="button" onclick="toggleFormWeekDay(${dIdx})"
+            class="min-h-[42px] py-1 rounded-xl text-xs font-semibold transition cursor-pointer flex flex-col items-center justify-center ${
+              isOff ? 'tint-error' : 'surface-subtle surface-hover'
+            }">
+            <span>${sd}</span>
+            <span class="font-normal tabular-nums ${isOff ? '' : 'text-[var(--muted-foreground)]'}">${isOff ? '休' : week.dayNums[dIdx]}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleFormWeekDay(dayIdx) {
+      const idx = state.formWeekDaysOff.indexOf(dayIdx);
+      if (idx >= 0) state.formWeekDaysOff.splice(idx, 1);
+      else state.formWeekDaysOff.push(dayIdx);
+      renderFormWeekDaysPicker();
+    }
+
+    function openAddEmployeeModal() {
+      document.getElementById('emp-form-title').textContent = '＋ 新增門市新人';
+      document.getElementById('emp-form-id').value = '';
+      document.getElementById('emp-form-name').value = '';
+      document.getElementById('btn-delete-emp-modal').classList.add('hidden');
+      state.formWeekDaysOff = [];
+      selectFormRole('pt', true);
+      document.getElementById('emp-form-lastweek').value = '0';
+      renderFormWeekDaysPicker();
+      document.getElementById('employee-form-modal').classList.remove('hidden');
+    }
+
+    function openEditEmployeeModal(empId) {
+      const emp = getEmployeeById(empId);
+      if (!emp) return;
+      document.getElementById('emp-form-title').textContent = `編輯人員資料 · ${emp.name}`;
+      document.getElementById('emp-form-id').value = emp.id;
+      document.getElementById('emp-form-name').value = emp.name;
+      selectFormRole(emp.role, false);
+      document.getElementById('emp-form-habit').value = String(emp.habitHours);
+      document.getElementById('emp-form-lastweek').value = String(emp.baseLastWeekHours);
+      document.getElementById('emp-form-weekday-no-morning').checked = emp.weekdayNoMorning;
+      state.formWeekDaysOff = [...getEmpDaysOff(emp, state.currentWeekIdx)];
+      renderFormShiftCheckboxes(emp.shifts);
+      renderFormWeekDaysPicker();
+      document.getElementById('btn-delete-emp-modal').classList.remove('hidden');
+      document.getElementById('employee-form-modal').classList.remove('hidden');
+    }
+
+    function selectFormRole(role, applyDefaults = true) {
+      state.formSelectedRole = role;
+      document.querySelectorAll('.emp-role-opt').forEach(btn => {
+        const isSel = btn.dataset.role === role;
+        const rMeta = ROLE_META[btn.dataset.role];
+        btn.className = `emp-role-opt py-2 rounded-xl text-center font-semibold cursor-pointer transition ${
+          isSel ? `${rMeta.badgeClass} border border-[var(--primary)]` : 'surface-subtle text-[var(--muted-foreground)]'
+        }`;
+      });
+
+      if (applyDefaults) {
+        const defHrs = String(ROLE_META[role].defaultHabit);
+        document.getElementById('emp-form-habit').value = defHrs;
+        document.getElementById('emp-form-weekday-no-morning').checked = (role === 'st');
+        renderFormShiftCheckboxes(['morning', 'evening']);
+      }
+    }
+
+    function renderFormShiftCheckboxes(selectedIds) {
+      const wrap = document.getElementById('emp-form-shifts');
+      wrap.innerHTML = SHIFTS.map(s => {
+        const checked = selectedIds.includes(s.id);
+        return `
+          <label class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl surface-subtle cursor-pointer text-xs font-medium">
+            <input type="checkbox" name="empShift" value="${s.id}" ${checked ? 'checked' : ''} class="accent-[var(--primary)]" />
+            <span>${s.name}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    // Sweep any scheduled assignments that violate updated employee restrictions/leaves
+    function pruneInvalidAssignmentsForEmployee(emp) {
+      for (const wKey of Object.keys(state.schedulesByWeek)) {
+        const wIdx = Number(wKey);
+        const weekIso = getWeekInfo(wIdx).isoDates;
+        const sched = state.schedulesByWeek[wKey];
+        for (let d = 0; d < 7; d++) {
+          const isOff = Boolean(emp.leaveMap[weekIso[d]]);
+          for (const s of SHIFTS) {
+            const key = `${d}_${s.id}`;
+            if (!sched[key]) continue;
+            const invalidForShift =
+              isOff ||
+              !emp.shifts.includes(s.id) ||
+              (d < 5 && emp.weekdayNoMorning && s.id === 'morning');
+            if (invalidForShift) {
+              sched[key] = sched[key].filter(item => item.empId !== emp.id);
+            }
+          }
+        }
+      }
+    }
+
+    function submitEmployeeForm(event, autoReschedule = false) {
+      if (event) event.preventDefault();
+      const id = document.getElementById('emp-form-id').value;
+      const name = document.getElementById('emp-form-name').value.trim();
+      const habitHours = parseInt(document.getElementById('emp-form-habit').value, 10) || 24;
+      const baseLastWeekHours = parseInt(document.getElementById('emp-form-lastweek').value, 10) || 0;
+      const weekdayNoMorning = document.getElementById('emp-form-weekday-no-morning').checked;
+      const checkedShifts = Array.from(document.querySelectorAll('input[name="empShift"]:checked')).map(el => el.value);
+
+      if (!name) {
+        showToast('請輸入員工姓名。', 'warning');
+        return;
+      }
+      if (checkedShifts.length === 0) {
+        showToast('請至少勾選 1 個可配合班別。', 'warning');
+        return;
+      }
+
+      const weekIso = getWeekInfo(state.currentWeekIdx).isoDates;
+      let targetEmp = null;
+      const isNew = !id;
+
+      if (id) {
+        targetEmp = getEmployeeById(id);
+        if (targetEmp) {
+          targetEmp.name = name;
+          targetEmp.role = state.formSelectedRole;
+          targetEmp.habitHours = habitHours;
+          targetEmp.baseLastWeekHours = baseLastWeekHours;
+          targetEmp.lastMonthHours = habitHours * 4;
+          targetEmp.shifts = checkedShifts;
+          targetEmp.weekdayNoMorning = weekdayNoMorning;
+        }
+      } else {
+        targetEmp = {
+          id: 'e_' + Date.now(),
+          name,
+          role: state.formSelectedRole,
+          lastMonthHours: habitHours * 4,
+          habitHours,
+          baseLastWeekHours,
+          shifts: checkedShifts,
+          weekdayNoMorning,
+          leaveMap: {}
+        };
+        state.employees.push(targetEmp);
+      }
+
+      if (targetEmp) {
+        // Sync current-week leave days selected inside the modal
+        for (let d = 0; d < 7; d++) {
+          const dIso = weekIso[d];
+          if (state.formWeekDaysOff.includes(d)) {
+            if (!targetEmp.leaveMap[dIso]) {
+              targetEmp.leaveMap[dIso] = { type: 'confirmed', note: '' };
+            }
+          } else if (targetEmp.leaveMap[dIso] && !targetEmp.leaveMap[dIso].planId) {
+            delete targetEmp.leaveMap[dIso];
+          }
+        }
+        pruneInvalidAssignmentsForEmployee(targetEmp);
+      }
+
+      saveStateToStorage();
+      closeModal('employee-form-modal');
+
+      if (autoReschedule) {
+        for (const wKey of Object.keys(state.schedulesByWeek)) {
+          runSmartSchedule(true, Number(wKey));
+        }
+        runSmartSchedule(true, state.currentWeekIdx);
+        state.activeTab = 'schedule';
+        renderAll();
+        showToast(
+          isNew
+            ? `✨ 已新增新人「${name}」，並依其排休與班別限制同步完成一鍵排班！`
+            : `✨ 已更新「${name}」資料，並依最新排休與限制重新完成一鍵排班！`,
+          'success'
+        );
+      } else {
+        renderAll();
+        showToast(`已儲存「${name}」資料（姓名與屬性已記憶保存）。`, 'success');
+      }
+    }
+
+    function openResignModal(empId) {
+      const emp = getEmployeeById(empId);
+      if (!emp) return;
+      state.pendingResignEmpId = empId;
+      document.getElementById('resign-modal-title').textContent = `確認將「${emp.name}」設為離職移除？`;
+      document.getElementById('resign-modal-desc').textContent =
+        `移除後將清除「${emp.name}」在名單與各週班表中的排班紀錄。建議選擇「確認離職並立即 AI 重排補位」，讓系統自動由在職人員依規則補齊空缺。`;
+      document.getElementById('resign-modal').classList.remove('hidden');
+    }
+
+    function openResignFromEditModal() {
+      const id = document.getElementById('emp-form-id').value;
+      if (!id) return;
+      closeModal('employee-form-modal');
+      openResignModal(id);
+    }
+
+    function confirmRemoveEmployee(autoReschedule) {
+      const id = state.pendingResignEmpId;
+      if (!id) return;
+      const emp = getEmployeeById(id);
+      const removedName = emp ? emp.name : '';
+
+      state.employees = state.employees.filter(e => e.id !== id);
+      state.leavePlans = state.leavePlans.filter(p => p.empId !== id);
+      if (state.highlightEmpId === id) state.highlightEmpId = null;
+
+      for (const wKey of Object.keys(state.schedulesByWeek)) {
+        const sched = state.schedulesByWeek[wKey];
+        for (const cKey of Object.keys(sched)) {
+          sched[cKey] = sched[cKey].filter(item => item.empId !== id);
+        }
+      }
+
+      state.pendingResignEmpId = null;
+      saveStateToStorage();
+      closeModal('resign-modal');
+
+      if (autoReschedule) {
+        for (const wKey of Object.keys(state.schedulesByWeek)) {
+          runSmartSchedule(true, Number(wKey));
+        }
+        runSmartSchedule(true, state.currentWeekIdx);
+        state.activeTab = 'schedule';
+        renderAll();
+        const stats = computeWeekStats();
+        showToast(
+          stats.missingSlots === 0
+            ? `✨ 已將「${removedName}」離職移除，並由在職人員自動重新排滿全週班表！`
+            : `已將「${removedName}」移除並重排班表（目前在職人力尚有 ${stats.missingSlots} 個空缺，建議新增新人或調整休假）。`,
+          stats.missingSlots === 0 ? 'success' : 'warning'
+        );
+      } else {
+        renderAll();
+        showToast(`已將「${removedName}」從在職名單移除。`, 'info');
+      }
+    }
+
+    function syncStaffAndReschedule() {
+      for (const wKey of Object.keys(state.schedulesByWeek)) {
+        runSmartSchedule(true, Number(wKey));
+      }
+      runSmartSchedule(true, state.currentWeekIdx);
+      state.activeTab = 'schedule';
+      renderAll();
+      const stats = computeWeekStats();
+      showToast(
+        stats.missingSlots === 0
+          ? '✨ 已依最新人員名單、排休與班別限制同步完成一鍵排班！'
+          : `已同步重新排班（尚缺 ${stats.missingSlots} 人次，可點「＋」手動微調）。`,
+        stats.missingSlots === 0 ? 'success' : 'warning'
+      );
+    }
+
+    // =========================================================================
+    // 9. Persistent Storage, Real-Time Cloud Sync & Shareable URLs
+    // =========================================================================
+    const STORAGE_KEY = 'smart_store_scheduler_v1';
+    const CLOUD_URL_STORAGE_KEY = 'smart_store_scheduler_cloud_url_v1';
+    const DEFAULT_CLOUD_DB_URL = ''; // 若有固定 Firebase Realtime DB 網址可直接填於此處
+    const LIVE_PUBLIC_SITE_URL = 'https://mpvinoh.github.io/smart-store-scheduler/';
+    const CLIENT_ID = 'cli_' + Math.random().toString(36).slice(2, 10);
+
+    state.cloudDbUrl = DEFAULT_CLOUD_DB_URL;
+    state.cloudStatus = 'local'; // 'local' | 'syncing' | 'connected' | 'error'
+    state.lastUpdatedAt = 0;
+    state.lastSyncTimeStr = '';
+    state.isApplyingRemote = false;
+
+    let cloudPushTimer = null;
+    let cloudPollTimer = null;
+    let cloudEventSource = null;
+
+    function formatNowHMS() {
+      const d = new Date();
+      return [d.getHours(), d.getMinutes(), d.getSeconds()]
+        .map(n => String(n).padStart(2, '0'))
+        .join(':');
+    }
+
+    function normalizeCloudDbUrl(rawUrl) {
+      if (!rawUrl) return '';
+      let u = String(rawUrl).trim();
+      u = u.replace(/\/smart_store_scheduler_v1\.json$/i, '');
+      u = u.replace(/\.json$/i, '');
+      u = u.replace(/\/+$/, '');
+      if (!/^https:\/\//i.test(u)) return '';
+      return u;
+    }
+
+    function getBaseShareSiteUrl() {
+      try {
+        if (typeof window !== 'undefined' && window.location && /^https?:\/\//i.test(window.location.href)) {
+          const loc = window.location.origin + window.location.pathname;
+          if (!loc.includes('localhost') && !loc.includes('127.0.0.1') && !loc.includes('gstatic')) {
+            return loc;
+          }
+        }
+      } catch (_) {}
+      return LIVE_PUBLIC_SITE_URL;
+    }
+
+    function saveLocalSnapshotOnly() {
+      try {
+        if (typeof localStorage === 'undefined') return;
+        const payload = {
+          version: 1,
+          updatedAt: state.lastUpdatedAt || Date.now(),
+          employees: state.employees,
+          leavePlans: state.leavePlans,
+          schedulesByWeek: state.schedulesByWeek
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (_) {}
+    }
+
+    function saveStateToStorage() {
+      state.lastUpdatedAt = Date.now();
+      saveLocalSnapshotOnly();
+      if (state.cloudDbUrl && !state.isApplyingRemote) {
+        schedulePushToCloud();
+      }
+    }
+
+    function loadStateFromStorage() {
+      try {
+        if (typeof localStorage === 'undefined') return false;
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.employees) || parsed.employees.length === 0) return false;
+
+        state.employees = parsed.employees;
+        if (Array.isArray(parsed.leavePlans)) state.leavePlans = parsed.leavePlans;
+        if (parsed.schedulesByWeek && typeof parsed.schedulesByWeek === 'object') {
+          state.schedulesByWeek = parsed.schedulesByWeek;
+        }
+        state.lastUpdatedAt = Number(parsed.updatedAt) || 0;
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function applyRemotePayload(parsed, notifyToast = false) {
+      if (!parsed || !Array.isArray(parsed.employees) || parsed.employees.length === 0) return false;
+      state.isApplyingRemote = true;
+      try {
+        state.employees = parsed.employees;
+        if (Array.isArray(parsed.leavePlans)) state.leavePlans = parsed.leavePlans;
+        if (parsed.schedulesByWeek && typeof parsed.schedulesByWeek === 'object') {
+          state.schedulesByWeek = parsed.schedulesByWeek;
+        }
+        state.lastUpdatedAt = Number(parsed.updatedAt) || Date.now();
+        saveLocalSnapshotOnly();
+        renderAll();
+        if (notifyToast) {
+          showToast('☁️ 已同步雲端最新班表與人員名單！', 'success');
+        }
+      } finally {
+        state.isApplyingRemote = false;
+      }
+      return true;
+    }
+
+    function schedulePushToCloud() {
+      if (!state.cloudDbUrl) return;
+      state.cloudStatus = 'syncing';
+      updateCloudIndicators();
+      if (cloudPushTimer) clearTimeout(cloudPushTimer);
+      cloudPushTimer = setTimeout(() => {
+        pushStateToCloudNow();
+      }, 280);
+    }
+
+    async function pushStateToCloudNow() {
+      if (!state.cloudDbUrl || typeof fetch === 'undefined') return false;
+      state.cloudStatus = 'syncing';
+      updateCloudIndicators();
+      try {
+        const body = {
+          version: 1,
+          updatedAt: state.lastUpdatedAt || Date.now(),
+          clientId: CLIENT_ID,
+          employees: state.employees,
+          leavePlans: state.leavePlans,
+          schedulesByWeek: state.schedulesByWeek
+        };
+        const res = await fetch(`${state.cloudDbUrl}/smart_store_scheduler_v1.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        state.cloudStatus = 'connected';
+        state.lastSyncTimeStr = formatNowHMS();
+        updateCloudIndicators();
+        return true;
+      } catch (_) {
+        state.cloudStatus = 'error';
+        updateCloudIndicators();
+        return false;
+      }
+    }
+
+    async function pullFromCloudNow(manual = false, initIfEmpty = false) {
+      if (!state.cloudDbUrl || typeof fetch === 'undefined') return false;
+      try {
+        if (!manual && !initIfEmpty && state.lastUpdatedAt > 0) {
+          // Lightweight 13-byte timestamp check first
+          const tsRes = await fetch(`${state.cloudDbUrl}/smart_store_scheduler_v1/updatedAt.json`, { cache: 'no-store' });
+          if (tsRes.ok) {
+            const remoteTs = await tsRes.json();
+            if (typeof remoteTs === 'number' && remoteTs <= state.lastUpdatedAt) {
+              if (state.cloudStatus !== 'connected') {
+                state.cloudStatus = 'connected';
+                updateCloudIndicators();
+              }
+              return false;
+            }
+          }
+        }
+
+        const res = await fetch(`${state.cloudDbUrl}/smart_store_scheduler_v1.json`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        if (!data || !Array.isArray(data.employees) || data.employees.length === 0) {
+          if (initIfEmpty) {
+            state.lastUpdatedAt = Date.now();
+            await pushStateToCloudNow();
+          }
+          return false;
+        }
+
+        const isNewer = manual || !state.lastUpdatedAt || Number(data.updatedAt || 0) > state.lastUpdatedAt;
+        if (isNewer && data.clientId !== CLIENT_ID) {
+          applyRemotePayload(data, manual);
+        } else if (manual) {
+          applyRemotePayload(data, true);
+        }
+        state.cloudStatus = 'connected';
+        state.lastSyncTimeStr = formatNowHMS();
+        updateCloudIndicators();
+        return true;
+      } catch (_) {
+        state.cloudStatus = 'error';
+        updateCloudIndicators();
+        if (manual) {
+          showToast('⚠️ 雲端讀取失敗，請確認 Firebase Realtime Database 網址正確且已開啟測試模式讀寫權限。', 'warning');
+        }
+        return false;
+      }
+    }
+
+    function startCloudSyncWatchers() {
+      stopCloudSyncWatchers();
+      if (!state.cloudDbUrl) return;
+
+      // 1. Real-time Server-Sent Events (SSE) supported natively by Firebase Realtime Database
+      try {
+        if (typeof EventSource !== 'undefined') {
+          cloudEventSource = new EventSource(`${state.cloudDbUrl}/smart_store_scheduler_v1.json`);
+          cloudEventSource.addEventListener('put', (ev) => {
+            try {
+              const packet = JSON.parse(ev.data);
+              if (packet && packet.path === '/' && packet.data && packet.data.clientId !== CLIENT_ID) {
+                if (Number(packet.data.updatedAt || 0) > state.lastUpdatedAt) {
+                  applyRemotePayload(packet.data, false);
+                  state.cloudStatus = 'connected';
+                  state.lastSyncTimeStr = formatNowHMS();
+                  updateCloudIndicators();
+                }
+              } else if (packet && packet.path !== '/') {
+                pullFromCloudNow(false, false);
+              }
+            } catch (_) {}
+          });
+        }
+      } catch (_) {}
+
+      // 2. Fallback lightweight 5-second poll when tab is visible
+      if (typeof setInterval !== 'undefined') {
+        cloudPollTimer = setInterval(() => {
+          if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+          if (!cloudPushTimer) pullFromCloudNow(false, false);
+        }, 5000);
+      }
+    }
+
+    function stopCloudSyncWatchers() {
+      if (cloudEventSource) {
+        try { cloudEventSource.close(); } catch (_) {}
+        cloudEventSource = null;
+      }
+      if (cloudPollTimer) {
+        clearInterval(cloudPollTimer);
+        cloudPollTimer = null;
+      }
+    }
+
+    function updateCloudIndicators() {
+      const deskBtn = document.getElementById('btn-cloud-desk');
+      const mobBtn = document.getElementById('btn-cloud-mob');
+      const badge = document.getElementById('cloud-modal-status-badge');
+      const shareInput = document.getElementById('cloud-share-url-input');
+      const pullBtn = document.getElementById('btn-cloud-pull-now');
+      const discBtn = document.getElementById('btn-cloud-disconnect');
+      const hintEl = document.getElementById('cloud-share-copy-hint');
+
+      const base = getBaseShareSiteUrl();
+      const fullShareUrl = state.cloudDbUrl
+        ? `${base}?db=${encodeURIComponent(state.cloudDbUrl)}`
+        : base;
+
+      if (shareInput) shareInput.value = fullShareUrl;
+
+      if (state.cloudDbUrl && state.cloudStatus === 'connected') {
+        if (deskBtn) {
+          deskBtn.textContent = '🟢 雲端同步中';
+          deskBtn.className = 'px-3 py-2 rounded-lg tint-success text-xs font-semibold cursor-pointer';
+        }
+        if (mobBtn) {
+          mobBtn.textContent = '🟢 雲端';
+          mobBtn.className = 'px-2 py-1.5 rounded-lg tint-success text-xs font-semibold cursor-pointer';
+        }
+        if (badge) {
+          badge.textContent = `🟢 雲端即時同步中${state.lastSyncTimeStr ? ' · ' + state.lastSyncTimeStr : ''}`;
+          badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold tint-success';
+        }
+        if (hintEl) {
+          hintEl.innerHTML = '✅ <strong>已啟用多人雲端即時同步！</strong>直接複製上方網址傳給店長或員工，大家打開就會自動連上同一份雲端班表。';
+        }
+      } else if (state.cloudDbUrl && state.cloudStatus === 'syncing') {
+        if (deskBtn) deskBtn.textContent = '🔄 雲端儲存中...';
+        if (mobBtn) mobBtn.textContent = '🔄 同步';
+        if (badge) {
+          badge.textContent = '🔄 正在同步雲端資料...';
+          badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold tint-warning';
+        }
+      } else if (state.cloudDbUrl && state.cloudStatus === 'error') {
+        if (deskBtn) {
+          deskBtn.textContent = '⚠️ 雲端連線異常';
+          deskBtn.className = 'px-3 py-2 rounded-lg tint-error text-xs font-semibold cursor-pointer';
+        }
+        if (mobBtn) {
+          mobBtn.textContent = '⚠️ 雲端';
+          mobBtn.className = 'px-2 py-1.5 rounded-lg tint-error text-xs font-semibold cursor-pointer';
+        }
+        if (badge) {
+          badge.textContent = '⚠️ 雲端連線失敗（請檢查網址或規則權限）';
+          badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold tint-error';
+        }
+      } else {
+        if (deskBtn) {
+          deskBtn.textContent = '☁️ 雲端同步／分享';
+          deskBtn.className = 'px-3 py-2 rounded-lg surface-card surface-hover text-xs font-semibold cursor-pointer';
+        }
+        if (mobBtn) {
+          mobBtn.textContent = '☁️ 分享';
+          mobBtn.className = 'px-2 py-1.5 rounded-lg surface-card text-xs font-semibold cursor-pointer';
+        }
+        if (badge) {
+          badge.textContent = '本機記憶模式（可連結下方免費雲端）';
+          badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold surface-card text-[var(--muted-foreground)]';
+        }
+        if (hintEl) {
+          hintEl.innerHTML = '💡 可直接複製上方網址分享給店長體驗功能；若已修改名單想先讓店長看同份畫面，可點「📤 複製含目前資料的快照連結」，或於下方貼上免費 Firebase 網址開啟多人即時同步。';
+        }
+      }
+
+      if (pullBtn) pullBtn.classList.toggle('hidden', !state.cloudDbUrl);
+      if (discBtn) discBtn.classList.toggle('hidden', !state.cloudDbUrl);
+    }
+
+    function openCloudModal() {
+      const dbInput = document.getElementById('cloud-db-url-input');
+      if (dbInput) dbInput.value = state.cloudDbUrl || '';
+      document.getElementById('cloud-db-action-msg').textContent = '';
+      updateCloudIndicators();
+      document.getElementById('cloud-sync-modal').classList.remove('hidden');
+    }
+
+    async function connectCloudDatabase() {
+      const raw = document.getElementById('cloud-db-url-input').value;
+      const msgEl = document.getElementById('cloud-db-action-msg');
+      const cleanUrl = normalizeCloudDbUrl(raw);
+      if (!cleanUrl) {
+        msgEl.textContent = '⚠️ 請輸入有效的 https:// 開頭 Firebase Realtime Database 網址。';
+        return;
+      }
+
+      state.cloudDbUrl = cleanUrl;
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem(CLOUD_URL_STORAGE_KEY, cleanUrl);
+        }
+      } catch (_) {}
+
+      msgEl.textContent = '🔄 正在連線雲端資料庫並同步...';
+      updateCloudIndicators();
+
+      const ok = await pullFromCloudNow(false, true);
+      if (state.cloudStatus === 'connected' || ok) {
+        startCloudSyncWatchers();
+        msgEl.textContent = '✅ 雲端資料庫連線成功！請複製上方「線上排班網址」分享給店長與員工。';
+        showToast('🟢 已成功連結雲端資料庫並開啟多人即時同步！', 'success');
+      } else {
+        msgEl.textContent = '⚠️ 無法讀寫該網址，請確認網址正確，且 Firebase Realtime Database 規則已設為測試模式（read/write: true）。';
+      }
+    }
+
+    function disconnectCloudDatabase() {
+      stopCloudSyncWatchers();
+      state.cloudDbUrl = '';
+      state.cloudStatus = 'local';
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.removeItem(CLOUD_URL_STORAGE_KEY);
+        }
+      } catch (_) {}
+      document.getElementById('cloud-db-url-input').value = '';
+      document.getElementById('cloud-db-action-msg').textContent = '已切換回單機瀏覽器記憶模式。';
+      updateCloudIndicators();
+    }
+
+    function encodeSnapshotBase64() {
+      const snap = {
+        v: 1,
+        u: Date.now(),
+        e: state.employees,
+        l: state.leavePlans,
+        s: state.schedulesByWeek
+      };
+      const jsonStr = JSON.stringify(snap);
+      return encodeURIComponent(btoa(unescape(encodeURIComponent(jsonStr))));
+    }
+
+    function tryRestoreFromUrlParamsAndHash() {
+      try {
+        if (typeof window === 'undefined' || !window.location) return false;
+        const params = new URLSearchParams(window.location.search || '');
+        const dbParam = normalizeCloudDbUrl(params.get('db') || '');
+        if (dbParam) {
+          state.cloudDbUrl = dbParam;
+          try {
+            if (typeof localStorage !== 'undefined') {
+              localStorage.setItem(CLOUD_URL_STORAGE_KEY, dbParam);
+            }
+          } catch (_) {}
+        } else if (!state.cloudDbUrl) {
+          try {
+            const savedCloud = typeof localStorage !== 'undefined' ? localStorage.getItem(CLOUD_URL_STORAGE_KEY) : '';
+            if (savedCloud) state.cloudDbUrl = normalizeCloudDbUrl(savedCloud);
+          } catch (_) {}
+        }
+
+        const hash = window.location.hash || '';
+        if (hash.startsWith('#snap=')) {
+          const encoded = hash.slice(6);
+          const jsonStr = decodeURIComponent(escape(atob(decodeURIComponent(encoded))));
+          const snap = JSON.parse(jsonStr);
+          if (snap && Array.isArray(snap.e) && snap.e.length > 0) {
+            state.employees = snap.e;
+            if (Array.isArray(snap.l)) state.leavePlans = snap.l;
+            if (snap.s && typeof snap.s === 'object') state.schedulesByWeek = snap.s;
+            state.lastUpdatedAt = Number(snap.u) || Date.now();
+            saveLocalSnapshotOnly();
+            if (window.history && window.history.replaceState) {
+              window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+            return true;
+          }
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    async function copyShareUrl(withSnapshot = false) {
+      const base = getBaseShareSiteUrl();
+      let targetUrl = state.cloudDbUrl
+        ? `${base}?db=${encodeURIComponent(state.cloudDbUrl)}`
+        : base;
+
+      if (withSnapshot) {
+        const sep = targetUrl.includes('#') ? '&' : '#';
+        targetUrl = `${targetUrl.split('#')[0]}${sep}snap=${encodeSnapshotBase64()}`;
+      }
+
+      const inputEl = document.getElementById('cloud-share-url-input');
+      if (inputEl) {
+        inputEl.value = targetUrl;
+        inputEl.select();
+      }
+      try {
+        await navigator.clipboard.writeText(targetUrl);
+      } catch (_) {
+        document.execCommand('copy');
+      }
+      const hintEl = document.getElementById('cloud-share-copy-hint');
+      if (hintEl) {
+        hintEl.innerHTML = withSnapshot
+          ? '✅ <strong>已複製含目前名單與班表的快照連結！</strong>店長點開即可直接看到您目前的排班畫面。'
+          : (state.cloudDbUrl
+              ? '✅ <strong>已複製雲端即時同步連結！</strong>店長與員工點開此連結即共用同一份即時雲端班表。'
+              : '✅ <strong>已複製線上排班系統網址！</strong>可直接貼到 LINE 分享給店長查看與操作。');
+      }
+    }
+
+    function openRosterBackupModal() {
+      const snapshot = {
+        version: 1,
+        updatedAt: state.lastUpdatedAt || Date.now(),
+        employees: state.employees,
+        leavePlans: state.leavePlans,
+        schedulesByWeek: state.schedulesByWeek
+      };
+      document.getElementById('roster-backup-textarea').value = JSON.stringify(snapshot, null, 2);
+      document.getElementById('roster-backup-status').textContent = '';
+      document.getElementById('roster-backup-modal').classList.remove('hidden');
+    }
+
+    async function copyRosterBackup() {
+      const textarea = document.getElementById('roster-backup-textarea');
+      textarea.select();
+      try {
+        await navigator.clipboard.writeText(textarea.value);
+      } catch (_) {
+        document.execCommand('copy');
+      }
+      document.getElementById('roster-backup-status').textContent =
+        '✅ 已複製名單設定碼！若希望 AI 之後改程式時永久內建您改好的名單，可直接貼到對話框給我。';
+    }
+
+    function importRosterBackup() {
+      const raw = document.getElementById('roster-backup-textarea').value.trim();
+      const statusEl = document.getElementById('roster-backup-status');
+      if (!raw) {
+        statusEl.textContent = '⚠️ 請先貼上名單設定碼。';
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        const empList = Array.isArray(parsed) ? parsed : parsed.employees;
+        if (!Array.isArray(empList) || empList.length === 0) {
+          statusEl.textContent = '⚠️ 格式不正確：找不到有效的人員名單陣列。';
+          return;
+        }
+        state.employees = empList;
+        if (Array.isArray(parsed.leavePlans)) state.leavePlans = parsed.leavePlans;
+        if (parsed.schedulesByWeek && typeof parsed.schedulesByWeek === 'object') {
+          state.schedulesByWeek = parsed.schedulesByWeek;
+        } else {
+          state.schedulesByWeek = {};
+          syncPlansIntoLeaveMaps();
+          runSmartSchedule(true, 0);
+        }
+        saveStateToStorage();
+        closeModal('roster-backup-modal');
+        renderAll();
+        showToast(`✅ 已成功還原 ${state.employees.length} 位人員名單、屬性與排班資料！`, 'success');
+      } catch (_) {
+        statusEl.textContent = '⚠️ 設定碼格式解析失敗，請確認複製內容完整。';
+      }
+    }
+
+    // =========================================================================
+    // 10. Export & Navigation
+    // =========================================================================
+    function openExportModal() {
+      const week = getWeekInfo(state.currentWeekIdx);
+      const lines = [];
+      lines.push(`【門市週班表】${week.fullLabel}`);
+      lines.push('────────────────────');
+
+      for (let d = 0; d < 7; d++) {
+        lines.push(`${DAY_NAMES[d]} (${week.dates[d]})`);
+        for (const s of SHIFTS) {
+          const entries = getCellAssignments(d, s.id)
+            .map(a => {
+              const emp = getEmployeeById(a.empId);
+              if (!emp) return null;
+              const sp = getAssignmentSpan(a, s);
+              return `${emp.name}(${formatTimeSpan(sp.startH, sp.endH, false)})`;
+            })
+            .filter(Boolean);
+          lines.push(`  ${s.name}：${entries.length ? entries.join('、') : '待排'}`);
+        }
+      }
+
+      lines.push('────────────────────');
+      lines.push('【個人時數與出勤天數（一例一休 ≤5天）】');
+      for (const emp of state.employees) {
+        const curr = getEmpWeekHours(emp.id);
+        const days = getEmpWeekWorkedDays(emp.id);
+        const prev = getEmpPrevWeekHours(emp);
+        lines.push(`・${emp.name}：${curr}h · 出勤 ${days}/5 天（前週 ${prev}h）`);
+      }
+
+      document.getElementById('export-textarea').value = lines.join('\n');
+      document.getElementById('copy-status').textContent = '';
+      document.getElementById('export-modal').classList.remove('hidden');
+    }
+
+    async function copyScheduleText() {
+      const textarea = document.getElementById('export-textarea');
+      textarea.select();
+      try {
+        await navigator.clipboard.writeText(textarea.value);
+        document.getElementById('copy-status').textContent = '✅ 已複製到剪貼簿';
+      } catch (_) {
+        document.execCommand('copy');
+        document.getElementById('copy-status').textContent = '✅ 已複製到剪貼簿';
+      }
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      renderAll();
+    }
+
+    function setScheduleViewMode(mode) {
+      state.scheduleViewMode = mode;
+      renderAll();
+    }
+
+    function changeWeek(delta) {
+      jumpToWeekOffset(state.currentWeekIdx + delta);
+    }
+
+    function jumpToWeekOffset(nextOffset) {
+      if (nextOffset < MIN_WEEK_OFFSET || nextOffset > MAX_WEEK_OFFSET) return;
+      state.currentWeekIdx = nextOffset;
+      if (computeWeekStats(nextOffset).totalAssigned === 0) {
+        runSmartSchedule(true, nextOffset);
+      }
+      hideToast();
+      renderAll();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function handleBackdropClick(event, id) {
+      if (event.target.id === id) closeModal(id);
+    }
+
+    function showToast(msg, type = 'success') {
+      const banner = document.getElementById('toast-banner');
+      const text = document.getElementById('toast-message');
+      const tintClass = type === 'success' ? 'tint-success' : type === 'warning' ? 'tint-warning' : 'surface-card';
+      banner.className = `rounded-xl px-3.5 py-2 text-xs flex items-center justify-between gap-3 ${tintClass}`;
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+    }
+
+    function hideToast() {
+      document.getElementById('toast-banner').classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        ['assign-modal', 'emp-day-modal', 'future-leave-modal', 'employee-form-modal', 'resign-modal', 'export-modal', 'roster-backup-modal', 'cloud-sync-modal'].forEach(closeModal);
+      }
+    });
+
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && state.cloudDbUrl) {
+          pullFromCloudNow(false, false);
+        }
+      });
+    }
+
+    // Startup initialization: URL snapshot / ?db= -> localStorage -> defaults -> Cloud Live Sync!
+    const restoredFromSnapshot = tryRestoreFromUrlParamsAndHash();
+    const restoredFromLocal = restoredFromSnapshot ? true : loadStateFromStorage();
+    if (!restoredFromLocal) {
+      syncPlansIntoLeaveMaps();
+      runSmartSchedule(true, 0);
+      runSmartSchedule(true, 1);
+    } else if (computeWeekStats(0).totalAssigned === 0) {
+      runSmartSchedule(true, 0);
+    }
+    state.currentWeekIdx = 0;
+    renderAll();
+    updateCloudIndicators();
+
+    if (restoredFromSnapshot) {
+      showToast('✨ 已載入分享連結中的最新人員名單與班表！', 'success');
+    }
+    if (state.cloudDbUrl) {
+      pullFromCloudNow(false, true).then(() => {
+        startCloudSyncWatchers();
+      });
+    }
+  </script>
+</body>
+</html>
