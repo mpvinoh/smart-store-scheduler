@@ -867,53 +867,52 @@
 
       employees: [
         {
-          id: 'e1', name: '林雅婷', role: 'ft',
+          id: 'e1', name: '玟婷', role: 'ft',
           lastMonthHours: 160, habitHours: 40, baseLastWeekHours: 40,
-          shifts: ['morning', 'evening'], weekdayNoMorning: false,
+          shifts: ['morning'], weekdayNoMorning: false,
           leaveMap: {
-            '2026-12-02': { type: 'confirmed', note: '' },
+            '2026-12-05': { type: 'confirmed', note: '' },
             '2026-12-06': { type: 'confirmed', note: '' },
             '2026-12-08': { type: 'confirmed', note: '' },
             '2026-12-12': { type: 'confirmed', note: '' }
           }
         },
         {
-          id: 'e2', name: '陳建宏', role: 'ft',
-          lastMonthHours: 160, habitHours: 40, baseLastWeekHours: 40,
-          shifts: ['morning', 'evening'], weekdayNoMorning: false,
+          id: 'e2', name: '筱雯', role: 'pt',
+          lastMonthHours: 96, habitHours: 24, baseLastWeekHours: 40,
+          shifts: ['morning'], weekdayNoMorning: false,
           leaveMap: {
             '2026-12-01': { type: 'confirmed', note: '' },
+            '2026-12-03': { type: 'confirmed', note: '' },
             '2026-12-05': { type: 'confirmed', note: '' },
             '2026-12-09': { type: 'confirmed', note: '' },
             '2026-12-13': { type: 'confirmed', note: '' }
           }
         },
         {
-          id: 'e3', name: '張志豪', role: 'ft',
-          lastMonthHours: 160, habitHours: 40, baseLastWeekHours: 40,
-          shifts: ['morning', 'evening'], weekdayNoMorning: false,
+          id: 'e3', name: '苡瑄', role: 'pt',
+          lastMonthHours: 96, habitHours: 24, baseLastWeekHours: 40,
+          shifts: ['evening'], weekdayNoMorning: false,
           leaveMap: {
             '2026-11-30': { type: 'confirmed', note: '' },
-            '2026-12-03': { type: 'confirmed', note: '' },
             '2026-12-04': { type: 'confirmed', note: '' },
             '2026-12-07': { type: 'confirmed', note: '' },
             '2026-12-11': { type: 'confirmed', note: '' }
           }
         },
         {
-          id: 'e4', name: '吳俊傑', role: 'ft',
-          lastMonthHours: 160, habitHours: 40, baseLastWeekHours: 40,
-          shifts: ['night'], weekdayNoMorning: false,
+          id: 'e4', name: '沁寰', role: 'pt',
+          lastMonthHours: 96, habitHours: 24, baseLastWeekHours: 40,
+          shifts: ['morning', 'evening'], weekdayNoMorning: false,
           leaveMap: {
             '2026-12-01': { type: 'confirmed', note: '' },
-            '2026-12-02': { type: 'confirmed', note: '' },
             '2026-12-09': { type: 'confirmed', note: '' },
             '2026-12-10': { type: 'confirmed', note: '' }
           }
         },
         {
-          id: 'e5', name: '劉家豪', role: 'pt',
-          lastMonthHours: 120, habitHours: 32, baseLastWeekHours: 32,
+          id: 'e5', name: '阿苹', role: 'pt',
+          lastMonthHours: 128, habitHours: 32, baseLastWeekHours: 32,
           shifts: ['evening', 'night'], weekdayNoMorning: false,
           leaveMap: {
             '2026-12-06': { type: 'confirmed', note: '' },
@@ -921,33 +920,28 @@
           }
         },
         {
-          id: 'e6', name: '蔡淑芬', role: 'pt',
-          lastMonthHours: 104, habitHours: 24, baseLastWeekHours: 24,
-          shifts: ['morning', 'evening'], weekdayNoMorning: false,
+          id: 'e6', name: '婉淇', role: 'ft',
+          lastMonthHours: 160, habitHours: 40, baseLastWeekHours: 24,
+          shifts: ['evening', 'night'], weekdayNoMorning: false,
           leaveMap: {
             '2026-12-05': { type: 'confirmed', note: '' },
             '2026-12-13': { type: 'confirmed', note: '' }
           }
         },
         {
-          id: 'e7', name: '許庭瑋', role: 'st',
-          lastMonthHours: 96, habitHours: 24, baseLastWeekHours: 24,
-          shifts: ['morning', 'evening'], weekdayNoMorning: true,
+          id: 'e7', name: '哲臣', role: 'ft',
+          lastMonthHours: 160, habitHours: 40, baseLastWeekHours: 24,
+          shifts: ['night'], weekdayNoMorning: false,
           leaveMap: {
             '2026-12-02': { type: 'confirmed', note: '' },
             '2026-12-08': { type: 'confirmed', note: '' }
           }
         },
         {
-          id: 'e8', name: '楊子萱', role: 'st',
-          lastMonthHours: 88, habitHours: 24, baseLastWeekHours: 24,
-          shifts: ['morning', 'evening'], weekdayNoMorning: true,
-          leaveMap: {
-            '2026-11-30': { type: 'confirmed', note: '' },
-            '2026-12-03': { type: 'confirmed', note: '' },
-            '2026-12-09': { type: 'confirmed', note: '' },
-            '2026-12-11': { type: 'confirmed', note: '' }
-          }
+          id: 'e_1795950012196', name: '柏育', role: 'pt',
+          lastMonthHours: 96, habitHours: 24, baseLastWeekHours: 0,
+          shifts: ['evening'], weekdayNoMorning: false,
+          leaveMap: {}
         }
       ],
 
@@ -986,9 +980,10 @@
 
     // Sync initial leavePlans into each employee's leaveMap
     function syncPlansIntoLeaveMaps() {
-      for (const plan of state.leavePlans) {
+      for (const plan of (state.leavePlans || [])) {
         const emp = getEmployeeById(plan.empId);
         if (!emp) continue;
+        if (!emp.leaveMap || typeof emp.leaveMap !== 'object') emp.leaveMap = {};
         const count = diffDaysISO(plan.startIso, plan.endIso) + 1;
         for (let i = 0; i < count; i++) {
           const dIso = addDaysISO(plan.startIso, i);
@@ -1064,11 +1059,15 @@
     }
 
     function getEmpLeaveEntry(emp, dayIdx, weekIdx = state.currentWeekIdx) {
+      if (!emp) return null;
+      if (!emp.leaveMap || typeof emp.leaveMap !== 'object') emp.leaveMap = {};
       const iso = getWeekInfo(weekIdx).isoDates[dayIdx];
       return emp.leaveMap[iso] || null;
     }
 
     function getEmpDaysOff(emp, weekIdx = state.currentWeekIdx) {
+      if (!emp) return [];
+      if (!emp.leaveMap || typeof emp.leaveMap !== 'object') emp.leaveMap = {};
       const isoDates = getWeekInfo(weekIdx).isoDates;
       const indices = [];
       for (let d = 0; d < 7; d++) {
@@ -2765,6 +2764,7 @@
       // Detect dates where >= 3 employees have registered leave in the next 45 days
       const dateCounts = {};
       for (const emp of state.employees) {
+        if (!emp.leaveMap || typeof emp.leaveMap !== 'object') emp.leaveMap = {};
         for (const iso of Object.keys(emp.leaveMap)) {
           if (iso >= '2026-12-07') {
             dateCounts[iso] = (dateCounts[iso] || 0) + 1;
@@ -4136,20 +4136,89 @@
       }
     }
 
+    function isInsideSandboxedPreview() {
+      try {
+        if (typeof window === 'undefined') return false;
+        if (window.self !== window.top) {
+          const host = (window.location && window.location.hostname) || '';
+          if (!host.includes('github.io')) return true;
+        }
+      } catch (_) {
+        return true;
+      }
+      return false;
+    }
+
+    // Normalizes data returned from Firebase Realtime DB (which strips empty {} and [] and turns numeric keys into sparse arrays!)
+    function sanitizeStatePayload(parsed) {
+      if (!parsed || typeof parsed !== 'object') return null;
+      const rawEmps = Array.isArray(parsed.employees)
+        ? parsed.employees
+        : (parsed.employees && typeof parsed.employees === 'object' ? Object.values(parsed.employees) : []);
+      const cleanEmployees = rawEmps.filter(Boolean).map((e, idx) => ({
+        id: e.id || ('e_restored_' + idx),
+        name: e.name || '未命名',
+        role: ROLE_META[e.role] ? e.role : 'pt',
+        lastMonthHours: Number(e.lastMonthHours) || ((Number(e.habitHours) || 24) * 4),
+        habitHours: Number(e.habitHours) || 24,
+        baseLastWeekHours: typeof e.baseLastWeekHours === 'number' ? e.baseLastWeekHours : 0,
+        shifts: Array.isArray(e.shifts) && e.shifts.length > 0 ? e.shifts : ['morning', 'evening'],
+        weekdayNoMorning: Boolean(e.weekdayNoMorning),
+        leaveMap: (e.leaveMap && typeof e.leaveMap === 'object' && !Array.isArray(e.leaveMap)) ? e.leaveMap : {}
+      }));
+      if (cleanEmployees.length === 0) return null;
+
+      const rawPlans = Array.isArray(parsed.leavePlans)
+        ? parsed.leavePlans
+        : (parsed.leavePlans && typeof parsed.leavePlans === 'object' ? Object.values(parsed.leavePlans) : []);
+      const cleanPlans = rawPlans.filter(p => p && p.empId && p.startIso && p.endIso);
+
+      const cleanSchedules = {};
+      if (parsed.schedulesByWeek && typeof parsed.schedulesByWeek === 'object') {
+        for (const [rawWKey, wVal] of Object.entries(parsed.schedulesByWeek)) {
+          if (!wVal || typeof wVal !== 'object') continue;
+          const normWKey = String(rawWKey).startsWith('w_') ? String(rawWKey).slice(2) : String(rawWKey);
+          const cleanWeek = {};
+          for (const [cKey, cellVal] of Object.entries(wVal)) {
+            const arr = Array.isArray(cellVal)
+              ? cellVal
+              : (cellVal && typeof cellVal === 'object' ? Object.values(cellVal) : []);
+            cleanWeek[cKey] = arr.filter(item => item && item.empId);
+          }
+          cleanSchedules[normWKey] = cleanWeek;
+        }
+      }
+
+      return {
+        employees: cleanEmployees,
+        leavePlans: cleanPlans,
+        schedulesByWeek: cleanSchedules,
+        updatedAt: Number(parsed.updatedAt) || 0
+      };
+    }
+
+    function serializeSchedulesForCloud(schedulesByWeek) {
+      const out = {};
+      for (const [wKey, wVal] of Object.entries(schedulesByWeek || {})) {
+        if (!wVal || typeof wVal !== 'object') continue;
+        const cloudKey = String(wKey).startsWith('w_') ? String(wKey) : `w_${wKey}`;
+        out[cloudKey] = wVal;
+      }
+      return out;
+    }
+
     function loadStateFromStorage() {
       try {
         if (typeof localStorage === 'undefined') return false;
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return false;
-        const parsed = JSON.parse(raw);
-        if (!parsed || !Array.isArray(parsed.employees) || parsed.employees.length === 0) return false;
+        const norm = sanitizeStatePayload(JSON.parse(raw));
+        if (!norm) return false;
 
-        state.employees = parsed.employees;
-        if (Array.isArray(parsed.leavePlans)) state.leavePlans = parsed.leavePlans;
-        if (parsed.schedulesByWeek && typeof parsed.schedulesByWeek === 'object') {
-          state.schedulesByWeek = parsed.schedulesByWeek;
-        }
-        state.lastUpdatedAt = Number(parsed.updatedAt) || 0;
+        state.employees = norm.employees;
+        state.leavePlans = norm.leavePlans;
+        state.schedulesByWeek = norm.schedulesByWeek;
+        state.lastUpdatedAt = norm.updatedAt;
         return true;
       } catch (_) {
         return false;
@@ -4157,15 +4226,14 @@
     }
 
     function applyRemotePayload(parsed, notifyToast = false) {
-      if (!parsed || !Array.isArray(parsed.employees) || parsed.employees.length === 0) return false;
+      const norm = sanitizeStatePayload(parsed);
+      if (!norm) return false;
       state.isApplyingRemote = true;
       try {
-        state.employees = parsed.employees;
-        if (Array.isArray(parsed.leavePlans)) state.leavePlans = parsed.leavePlans;
-        if (parsed.schedulesByWeek && typeof parsed.schedulesByWeek === 'object') {
-          state.schedulesByWeek = parsed.schedulesByWeek;
-        }
-        state.lastUpdatedAt = Number(parsed.updatedAt) || Date.now();
+        state.employees = norm.employees;
+        state.leavePlans = norm.leavePlans;
+        state.schedulesByWeek = norm.schedulesByWeek;
+        state.lastUpdatedAt = norm.updatedAt || Date.now();
         saveLocalSnapshotOnly();
         renderAll();
         if (notifyToast) {
@@ -4178,7 +4246,7 @@
     }
 
     function schedulePushToCloud() {
-      if (!state.cloudDbUrl) return;
+      if (!state.cloudDbUrl || isInsideSandboxedPreview()) return;
       state.cloudStatus = 'syncing';
       updateCloudIndicators();
       if (cloudPushTimer) clearTimeout(cloudPushTimer);
@@ -4189,6 +4257,11 @@
 
     async function pushStateToCloudNow() {
       if (!state.cloudDbUrl || typeof fetch === 'undefined') return false;
+      if (isInsideSandboxedPreview()) {
+        state.cloudStatus = 'preview_sandbox';
+        updateCloudIndicators();
+        return false;
+      }
       state.cloudStatus = 'syncing';
       updateCloudIndicators();
       try {
@@ -4198,7 +4271,7 @@
           clientId: CLIENT_ID,
           employees: state.employees,
           leavePlans: state.leavePlans,
-          schedulesByWeek: state.schedulesByWeek
+          schedulesByWeek: serializeSchedulesForCloud(state.schedulesByWeek)
         };
         const res = await fetch(`${state.cloudDbUrl}/smart_store_scheduler_v1.json`, {
           method: 'PUT',
@@ -4219,9 +4292,18 @@
 
     async function pullFromCloudNow(manual = false, initIfEmpty = false) {
       if (!state.cloudDbUrl || typeof fetch === 'undefined') return false;
+      if (isInsideSandboxedPreview()) {
+        state.cloudStatus = 'preview_sandbox';
+        updateCloudIndicators();
+        if (manual) {
+          showToast('💡 對話框內建預覽受安全沙盒限制無法外連雲端，請直接開啟正式公開網址（mpvinoh.github.io）即可正常同步！', 'info');
+        }
+        return false;
+      }
+
+      let rawData = null;
       try {
         if (!manual && !initIfEmpty && state.lastUpdatedAt > 0) {
-          // Lightweight 13-byte timestamp check first
           const tsRes = await fetch(`${state.cloudDbUrl}/smart_store_scheduler_v1/updatedAt.json`, { cache: 'no-store' });
           if (tsRes.ok) {
             const remoteTs = await tsRes.json();
@@ -4237,41 +4319,41 @@
 
         const res = await fetch(`${state.cloudDbUrl}/smart_store_scheduler_v1.json`, { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-
-        if (!data || !Array.isArray(data.employees) || data.employees.length === 0) {
-          if (initIfEmpty) {
-            state.lastUpdatedAt = Date.now();
-            await pushStateToCloudNow();
-          }
-          return false;
-        }
-
-        const isNewer = manual || !state.lastUpdatedAt || Number(data.updatedAt || 0) > state.lastUpdatedAt;
-        if (isNewer && data.clientId !== CLIENT_ID) {
-          applyRemotePayload(data, manual);
-        } else if (manual) {
-          applyRemotePayload(data, true);
-        }
-        state.cloudStatus = 'connected';
-        state.lastSyncTimeStr = formatNowHMS();
-        updateCloudIndicators();
-        return true;
+        rawData = await res.json();
       } catch (_) {
         state.cloudStatus = 'error';
         updateCloudIndicators();
         if (manual) {
-          showToast('⚠️ 雲端讀取失敗，請確認 Firebase Realtime Database 網址正確且已開啟測試模式讀寫權限。', 'warning');
+          showToast('⚠️ 雲端連線失敗，請檢查網路或確認 Firebase 規則（Rules）尚未過期。', 'warning');
         }
         return false;
       }
+
+      const normCheck = sanitizeStatePayload(rawData);
+      if (!normCheck) {
+        if (initIfEmpty) {
+          state.lastUpdatedAt = Date.now();
+          await pushStateToCloudNow();
+        }
+        return false;
+      }
+
+      const isNewer = manual || !state.lastUpdatedAt || Number(rawData.updatedAt || 0) > state.lastUpdatedAt;
+      if (isNewer && rawData.clientId !== CLIENT_ID) {
+        applyRemotePayload(rawData, manual);
+      } else if (manual) {
+        applyRemotePayload(rawData, true);
+      }
+      state.cloudStatus = 'connected';
+      state.lastSyncTimeStr = formatNowHMS();
+      updateCloudIndicators();
+      return true;
     }
 
     function startCloudSyncWatchers() {
       stopCloudSyncWatchers();
-      if (!state.cloudDbUrl) return;
+      if (!state.cloudDbUrl || isInsideSandboxedPreview()) return;
 
-      // 1. Real-time Server-Sent Events (SSE) supported natively by Firebase Realtime Database
       try {
         if (typeof EventSource !== 'undefined') {
           cloudEventSource = new EventSource(`${state.cloudDbUrl}/smart_store_scheduler_v1.json`);
@@ -4293,7 +4375,6 @@
         }
       } catch (_) {}
 
-      // 2. Fallback lightweight 5-second poll when tab is visible
       if (typeof setInterval !== 'undefined') {
         cloudPollTimer = setInterval(() => {
           if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
@@ -4323,7 +4404,7 @@
       const hintEl = document.getElementById('cloud-share-copy-hint');
 
       const base = getBaseShareSiteUrl();
-      const fullShareUrl = state.cloudDbUrl
+      const fullShareUrl = (state.cloudDbUrl && state.cloudDbUrl !== DEFAULT_CLOUD_DB_URL)
         ? `${base}?db=${encodeURIComponent(state.cloudDbUrl)}`
         : base;
 
@@ -4345,6 +4426,22 @@
         if (hintEl) {
           hintEl.innerHTML = '✅ <strong>已啟用多人雲端即時同步！</strong>直接複製上方網址傳給店長或員工，大家打開就會自動連上同一份雲端班表。';
         }
+      } else if (state.cloudStatus === 'preview_sandbox') {
+        if (deskBtn) {
+          deskBtn.textContent = '☁️ 分享公開網址';
+          deskBtn.className = 'px-3 py-2 rounded-lg surface-card surface-hover text-xs font-semibold cursor-pointer';
+        }
+        if (mobBtn) {
+          mobBtn.textContent = '☁️ 分享';
+          mobBtn.className = 'px-2 py-1.5 rounded-lg surface-card text-xs font-semibold cursor-pointer';
+        }
+        if (badge) {
+          badge.textContent = '💻 內建預覽模式（正式公開網址已連雲端）';
+          badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold surface-card text-[var(--muted-foreground)]';
+        }
+        if (hintEl) {
+          hintEl.innerHTML = '💡 聊天室內建預覽視窗不開放外部網路連線；請開啟上方正式網址 <strong>mpvinoh.github.io</strong> 即可與店長即時雙向同步雲端資料！';
+        }
       } else if (state.cloudDbUrl && state.cloudStatus === 'syncing') {
         if (deskBtn) deskBtn.textContent = '🔄 雲端儲存中...';
         if (mobBtn) mobBtn.textContent = '🔄 同步';
@@ -4362,7 +4459,7 @@
           mobBtn.className = 'px-2 py-1.5 rounded-lg tint-error text-xs font-semibold cursor-pointer';
         }
         if (badge) {
-          badge.textContent = '⚠️ 雲端連線失敗（請檢查網址或規則權限）';
+          badge.textContent = '⚠️ 雲端連線失敗（請檢查網路或規則權限）';
           badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold tint-error';
         }
       } else {
@@ -4379,7 +4476,7 @@
           badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold surface-card text-[var(--muted-foreground)]';
         }
         if (hintEl) {
-          hintEl.innerHTML = '💡 可直接複製上方網址分享給店長體驗功能；若已修改名單想先讓店長看同份畫面，可點「📤 複製含目前資料的快照連結」，或於下方貼上免費 Firebase 網址開啟多人即時同步。';
+          hintEl.innerHTML = '💡 可直接複製上方網址分享給店長體驗功能；或於下方貼上免費 Firebase 網址開啟多人即時同步。';
         }
       }
 
