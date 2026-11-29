@@ -600,22 +600,74 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 5: LINE Announcement Export Preview                             -->
+  <!-- MODAL 5: Clean Schedule Image (PNG/JPG) & Text Export Modal           -->
   <!-- ===================================================================== -->
   <div id="export-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'export-modal')">
-    <div class="surface-card w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[86vh] flex flex-col overflow-hidden" onclick="event.stopPropagation()">
-      <div class="p-4 border-b border-[var(--card-border)] flex items-center justify-between">
-        <h3 class="text-sm sm:text-base font-bold">匯出班表文字（可直接貼上 LINE）</h3>
-        <button type="button" onclick="closeModal('export-modal')" class="w-8 h-8 rounded-lg surface-subtle flex items-center justify-center text-xs cursor-pointer">✕</button>
+    <div class="surface-card w-full sm:max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[90vh] flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+      <div class="p-3.5 sm:p-4 border-b border-[var(--card-border)] flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold">🖼️ 匯出週班表（僅含班表與時段）</h3>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">專供公告員工使用，自動隱藏累計時數與管理資訊</p>
+        </div>
+        <button type="button" onclick="closeModal('export-modal')" class="w-8 h-8 rounded-lg surface-subtle flex items-center justify-center text-xs shrink-0 cursor-pointer">✕</button>
       </div>
-      <div class="p-4 flex-1 overflow-y-auto">
-        <textarea id="export-textarea" readonly rows="12" class="w-full p-3 rounded-xl surface-subtle text-xs font-mono leading-relaxed text-[var(--foreground)] resize-none"></textarea>
+
+      <!-- Mode & Orientation Switch Bar -->
+      <div class="px-3.5 sm:px-4 py-2.5 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="inline-flex rounded-lg surface-subtle p-0.5">
+          <button type="button" id="exp-tab-image" onclick="setExportTab('image')" class="px-3 py-1.5 rounded-md font-semibold cursor-pointer transition">
+            🖼️ 圖片檔 (PNG / JPG)
+          </button>
+          <button type="button" id="exp-tab-text" onclick="setExportTab('text')" class="px-3 py-1.5 rounded-md font-semibold cursor-pointer transition">
+            📝 純文字
+          </button>
+        </div>
+
+        <div id="exp-orient-group" class="inline-flex rounded-lg surface-subtle p-0.5">
+          <button type="button" id="exp-orient-horizontal" onclick="setExportOrient('horizontal')" class="px-2.5 py-1.5 rounded-md font-semibold cursor-pointer transition">
+            ↔ 橫式班表
+          </button>
+          <button type="button" id="exp-orient-vertical" onclick="setExportOrient('vertical')" class="px-2.5 py-1.5 rounded-md font-semibold cursor-pointer transition">
+            ↕ 直式（手機好讀）
+          </button>
+        </div>
       </div>
-      <div class="px-4 py-3 border-t border-[var(--card-border)] flex items-center justify-between gap-2">
+
+      <!-- Preview Body -->
+      <div class="p-3.5 sm:p-4 flex-1 overflow-y-auto">
+        <div id="export-image-pane" class="space-y-2.5">
+          <div class="rounded-xl overflow-hidden border border-[var(--card-border)] bg-white p-1.5 shadow-sm">
+            <img id="export-preview-img" alt="門市週班表預覽圖" class="w-full h-auto block rounded-lg" />
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] text-center">
+            💡 點下方按鈕可直接下載高清 <strong>PNG / JPG</strong> 圖檔；手機亦可<strong>長按上方圖片</strong>直接儲存照片或傳送至 LINE
+          </p>
+        </div>
+
+        <div id="export-text-pane" class="hidden">
+          <textarea id="export-textarea" readonly rows="12" class="w-full p-3 rounded-xl surface-subtle text-xs font-mono leading-relaxed text-[var(--foreground)] resize-none"></textarea>
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="px-3.5 sm:px-4 py-3 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
         <span id="copy-status" class="text-xs text-[var(--muted-foreground)]"></span>
-        <div class="flex items-center gap-2">
+
+        <div id="export-image-actions" class="flex flex-wrap items-center gap-2 ml-auto">
+          <button type="button" id="btn-native-share-img" onclick="shareScheduleImageNative()" class="hidden px-3.5 py-2 rounded-xl tint-success text-xs font-semibold cursor-pointer">
+            📤 直接分享圖片 (LINE)
+          </button>
+          <button type="button" onclick="downloadScheduleImage('jpg')" class="px-3.5 py-2 rounded-xl surface-subtle surface-hover text-xs font-semibold cursor-pointer">
+            📥 下載 JPG
+          </button>
+          <button type="button" onclick="downloadScheduleImage('png')" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+            📥 下載 PNG（高清推薦）
+          </button>
+        </div>
+
+        <div id="export-text-actions" class="hidden flex items-center gap-2 ml-auto">
           <button type="button" onclick="closeModal('export-modal')" class="px-3.5 py-2 rounded-xl surface-subtle text-xs font-semibold cursor-pointer">關閉</button>
-          <button type="button" onclick="copyScheduleText()" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">複製文字</button>
+          <button type="button" onclick="copyScheduleText()" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">📋 複製班表文字</button>
         </div>
       </div>
     </div>
@@ -4676,41 +4728,527 @@
     }
 
     // =========================================================================
-    // 10. Export & Navigation
+    // 10. Clean Schedule Image (PNG / JPG) & Text Export (No Hours Clutter!)
     // =========================================================================
+    state.exportTab = 'image';      // 'image' | 'text'
+    state.exportOrient = 'horizontal'; // 'horizontal' | 'vertical'
+    let lastRenderedExportCanvas = null;
+
+    const SHIFT_EXPORT_PALETTE = {
+      morning: { accent: '#0f766e', cardBg: '#f8fafc', border: '#cbd5e1' },
+      evening: { accent: '#2563eb', cardBg: '#f8fafc', border: '#cbd5e1' },
+      night:   { accent: '#4f46e5', cardBg: '#f8fafc', border: '#cbd5e1' }
+    };
+
+    function drawRoundRectPath(ctx, x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    function fitCanvasText(ctx, text, maxWidth) {
+      if (ctx.measureText(text).width <= maxWidth) return text;
+      let s = text;
+      while (s.length > 1 && ctx.measureText(s + '…').width > maxWidth) {
+        s = s.slice(0, -1);
+      }
+      return s + '…';
+    }
+
+    function getCleanCellEntries(dayIdx, shift) {
+      return getCellAssignments(dayIdx, shift.id)
+        .map(item => {
+          const emp = getEmployeeById(item.empId);
+          if (!emp) return null;
+          const sp = getAssignmentSpan(item, shift);
+          const isPartial = sp.startH !== shift.start || sp.endH !== shift.end;
+          return {
+            name: emp.name,
+            timeStr: formatTimeSpan(sp.startH, sp.endH, false),
+            isPartial
+          };
+        })
+        .filter(Boolean);
+    }
+
+    function buildScheduleExportCanvas(orient = state.exportOrient) {
+      if (typeof document === 'undefined' || !document.createElement) return null;
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+
+      const week = getWeekInfo(state.currentWeekIdx);
+      const fontStack = '-apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+      const dpr = 2; // 2x Retina HD clarity for crisp LINE & print sharing
+
+      if (orient === 'horizontal') {
+        const W = 1180;
+        const pad = 28;
+        const titleH = 58;
+        const headerH = 52;
+        const leftColW = 122;
+        const tableW = W - pad * 2;
+        const dayColW = (tableW - leftColW) / 7;
+        const cardH = 48;
+        const cardGap = 7;
+        const cellPadY = 12;
+
+        const rowHeights = SHIFTS.map(s => {
+          let maxCnt = 1;
+          for (let d = 0; d < 7; d++) {
+            const cnt = getCleanCellEntries(d, s).length;
+            if (cnt > maxCnt) maxCnt = cnt;
+          }
+          return Math.max(94, cellPadY * 2 + maxCnt * cardH + (maxCnt - 1) * cardGap);
+        });
+
+        const tableH = headerH + rowHeights.reduce((sum, h) => sum + h, 0);
+        const H = pad + titleH + tableH + pad;
+
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.scale(dpr, dpr);
+
+        // Pure white background (ensures JPG has clean white paper background)
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        // Title Row
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `bold 24px ${fontStack}`;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillText('門市週班表', pad, pad + 22);
+
+        ctx.font = `bold 15px ${fontStack}`;
+        const dateLabel = week.fullLabel;
+        const pillW = ctx.measureText(dateLabel).width + 28;
+        drawRoundRectPath(ctx, W - pad - pillW, pad + 5, pillW, 34, 17);
+        ctx.fillStyle = '#f0fdfa';
+        ctx.fill();
+        ctx.strokeStyle = '#99f6e4';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#0f766e';
+        ctx.textAlign = 'center';
+        ctx.fillText(dateLabel, W - pad - pillW / 2, pad + 22);
+
+        const tableTop = pad + titleH;
+
+        // Table Header Background
+        drawRoundRectPath(ctx, pad, tableTop, tableW, tableH, 12);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+
+        ctx.save();
+        drawRoundRectPath(ctx, pad, tableTop, tableW, tableH, 12);
+        ctx.clip();
+
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(pad, tableTop, tableW, headerH);
+
+        // Header Text
+        ctx.fillStyle = '#475569';
+        ctx.font = `bold 15px ${fontStack}`;
+        ctx.textAlign = 'center';
+        ctx.fillText('班別', pad + leftColW / 2, tableTop + headerH / 2);
+
+        for (let d = 0; d < 7; d++) {
+          const colX = pad + leftColW + d * dayColW;
+          const isWknd = d >= 5;
+          ctx.fillStyle = isWknd ? '#0f766e' : '#0f172a';
+          ctx.font = `bold 15px ${fontStack}`;
+          ctx.fillText(DAY_NAMES[d], colX + dayColW / 2, tableTop + 19);
+
+          ctx.fillStyle = isWknd ? '#0f766e' : '#64748b';
+          ctx.font = `500 13px ${fontStack}`;
+          ctx.fillText(week.dates[d], colX + dayColW / 2, tableTop + 37);
+        }
+
+        // Shift Rows
+        let curY = tableTop + headerH;
+        SHIFTS.forEach((s, sIdx) => {
+          const rH = rowHeights[sIdx];
+          const pal = SHIFT_EXPORT_PALETTE[s.id] || SHIFT_EXPORT_PALETTE.morning;
+
+          // Subtle row separator
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(pad, curY);
+          ctx.lineTo(pad + tableW, curY);
+          ctx.stroke();
+
+          // Left Shift Label Column
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(pad, curY + 0.5, leftColW, rH - 0.5);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = `bold 17px ${fontStack}`;
+          ctx.textAlign = 'center';
+          ctx.fillText(s.name, pad + leftColW / 2, curY + rH / 2 - 10);
+
+          ctx.fillStyle = '#64748b';
+          ctx.font = `500 12px ${fontStack}`;
+          ctx.fillText(s.time, pad + leftColW / 2, curY + rH / 2 + 11);
+
+          // Day Cells
+          for (let d = 0; d < 7; d++) {
+            const colX = pad + leftColW + d * dayColW;
+            const entries = getCleanCellEntries(d, s);
+
+            if (entries.length === 0) {
+              ctx.fillStyle = '#cbd5e1';
+              ctx.font = `500 15px ${fontStack}`;
+              ctx.textAlign = 'center';
+              ctx.fillText('—', colX + dayColW / 2, curY + rH / 2);
+            } else {
+              entries.forEach((ent, idx) => {
+                const cX = colX + 7;
+                const cW = dayColW - 14;
+                const cY = curY + cellPadY + idx * (cardH + cardGap);
+
+                drawRoundRectPath(ctx, cX, cY, cW, cardH, 7);
+                ctx.fillStyle = pal.cardBg;
+                ctx.fill();
+                ctx.strokeStyle = pal.border;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                // Left accent stripe
+                ctx.save();
+                drawRoundRectPath(ctx, cX, cY, cW, cardH, 7);
+                ctx.clip();
+                ctx.fillStyle = pal.accent;
+                ctx.fillRect(cX, cY, 4.5, cardH);
+                ctx.restore();
+
+                // Name + Time underneath
+                ctx.fillStyle = '#0f172a';
+                ctx.font = `bold 15.5px ${fontStack}`;
+                ctx.textAlign = 'left';
+                ctx.fillText(fitCanvasText(ctx, ent.name, cW - 16), cX + 11, cY + 17);
+
+                ctx.fillStyle = ent.isPartial ? '#0f766e' : '#475569';
+                ctx.font = `${ent.isPartial ? 'bold' : '500'} 12.5px ${fontStack}`;
+                ctx.fillText(ent.timeStr, cX + 11, cY + 35);
+              });
+            }
+          }
+
+          curY += rH;
+        });
+
+        // Vertical Grid Lines
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad + leftColW, tableTop);
+        ctx.lineTo(pad + leftColW, tableTop + tableH);
+        for (let d = 1; d < 7; d++) {
+          const x = pad + leftColW + d * dayColW;
+          ctx.moveTo(x, tableTop);
+          ctx.lineTo(x, tableTop + tableH);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Outer Table Border
+        drawRoundRectPath(ctx, pad, tableTop, tableW, tableH, 12);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else {
+        // VERTICAL PORTRAIT IMAGE (Ideal for viewing directly in LINE on phones!)
+        const W = 760;
+        const pad = 24;
+        const titleH = 56;
+        const headerH = 54;
+        const leftColW = 114;
+        const tableW = W - pad * 2;
+        const shiftColW = (tableW - leftColW) / 3;
+        const cardH = 46;
+        const cardGap = 6;
+        const cellPadY = 10;
+
+        const dayRowHeights = [0, 1, 2, 3, 4, 5, 6].map(d => {
+          let maxCnt = 1;
+          for (const s of SHIFTS) {
+            const cnt = getCleanCellEntries(d, s).length;
+            if (cnt > maxCnt) maxCnt = cnt;
+          }
+          return Math.max(74, cellPadY * 2 + maxCnt * cardH + (maxCnt - 1) * cardGap);
+        });
+
+        const tableH = headerH + dayRowHeights.reduce((sum, h) => sum + h, 0);
+        const H = pad + titleH + tableH + pad;
+
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        // Title Row
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `bold 22px ${fontStack}`;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillText('門市週班表', pad, pad + 21);
+
+        ctx.font = `bold 14px ${fontStack}`;
+        const dateLabel = week.fullLabel;
+        const pillW = ctx.measureText(dateLabel).width + 24;
+        drawRoundRectPath(ctx, W - pad - pillW, pad + 5, pillW, 32, 16);
+        ctx.fillStyle = '#f0fdfa';
+        ctx.fill();
+        ctx.strokeStyle = '#99f6e4';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#0f766e';
+        ctx.textAlign = 'center';
+        ctx.fillText(dateLabel, W - pad - pillW / 2, pad + 21);
+
+        const tableTop = pad + titleH;
+
+        ctx.save();
+        drawRoundRectPath(ctx, pad, tableTop, tableW, tableH, 12);
+        ctx.clip();
+
+        // Header Row
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(pad, tableTop, tableW, headerH);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = `bold 15px ${fontStack}`;
+        ctx.textAlign = 'center';
+        ctx.fillText('日期', pad + leftColW / 2, tableTop + headerH / 2);
+
+        SHIFTS.forEach((s, sIdx) => {
+          const colX = pad + leftColW + sIdx * shiftColW;
+          ctx.fillStyle = '#0f172a';
+          ctx.font = `bold 16px ${fontStack}`;
+          ctx.fillText(s.name, colX + shiftColW / 2, tableTop + 19);
+
+          ctx.fillStyle = '#64748b';
+          ctx.font = `500 12.5px ${fontStack}`;
+          ctx.fillText(s.time, colX + shiftColW / 2, tableTop + 37);
+        });
+
+        // 7 Day Rows
+        let curY = tableTop + headerH;
+        for (let d = 0; d < 7; d++) {
+          const rH = dayRowHeights[d];
+          const isWknd = d >= 5;
+
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(pad, curY);
+          ctx.lineTo(pad + tableW, curY);
+          ctx.stroke();
+
+          ctx.fillStyle = isWknd ? '#f0fdfa' : '#f8fafc';
+          ctx.fillRect(pad, curY + 0.5, leftColW, rH - 0.5);
+
+          ctx.fillStyle = isWknd ? '#0f766e' : '#0f172a';
+          ctx.font = `bold 16px ${fontStack}`;
+          ctx.textAlign = 'center';
+          ctx.fillText(DAY_NAMES[d], pad + leftColW / 2, curY + rH / 2 - 9);
+
+          ctx.fillStyle = isWknd ? '#0f766e' : '#64748b';
+          ctx.font = `500 13px ${fontStack}`;
+          ctx.fillText(week.dates[d], pad + leftColW / 2, curY + rH / 2 + 11);
+
+          SHIFTS.forEach((s, sIdx) => {
+            const colX = pad + leftColW + sIdx * shiftColW;
+            const pal = SHIFT_EXPORT_PALETTE[s.id] || SHIFT_EXPORT_PALETTE.morning;
+            const entries = getCleanCellEntries(d, s);
+
+            if (entries.length === 0) {
+              ctx.fillStyle = '#cbd5e1';
+              ctx.font = `500 15px ${fontStack}`;
+              ctx.textAlign = 'center';
+              ctx.fillText('—', colX + shiftColW / 2, curY + rH / 2);
+            } else {
+              entries.forEach((ent, idx) => {
+                const cX = colX + 8;
+                const cW = shiftColW - 16;
+                const cY = curY + cellPadY + idx * (cardH + cardGap);
+
+                drawRoundRectPath(ctx, cX, cY, cW, cardH, 7);
+                ctx.fillStyle = pal.cardBg;
+                ctx.fill();
+                ctx.strokeStyle = pal.border;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                ctx.save();
+                drawRoundRectPath(ctx, cX, cY, cW, cardH, 7);
+                ctx.clip();
+                ctx.fillStyle = pal.accent;
+                ctx.fillRect(cX, cY, 4.5, cardH);
+                ctx.restore();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = `bold 15.5px ${fontStack}`;
+                ctx.textAlign = 'left';
+                ctx.fillText(fitCanvasText(ctx, ent.name, cW - 18), cX + 12, cY + 16);
+
+                ctx.fillStyle = ent.isPartial ? '#0f766e' : '#475569';
+                ctx.font = `${ent.isPartial ? 'bold' : '500'} 12.5px ${fontStack}`;
+                ctx.fillText(ent.timeStr, cX + 12, cY + 34);
+              });
+            }
+          });
+
+          curY += rH;
+        }
+
+        // Vertical Grid Lines
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad + leftColW, tableTop);
+        ctx.lineTo(pad + leftColW, tableTop + tableH);
+        for (let i = 1; i < 3; i++) {
+          const x = pad + leftColW + i * shiftColW;
+          ctx.moveTo(x, tableTop);
+          ctx.lineTo(x, tableTop + tableH);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        drawRoundRectPath(ctx, pad, tableTop, tableW, tableH, 12);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      return canvas;
+    }
+
+    function refreshExportModalView() {
+      const isImg = state.exportTab === 'image';
+      const imgTabBtn = document.getElementById('exp-tab-image');
+      const txtTabBtn = document.getElementById('exp-tab-text');
+      const orientGroup = document.getElementById('exp-orient-group');
+      const hBtn = document.getElementById('exp-orient-horizontal');
+      const vBtn = document.getElementById('exp-orient-vertical');
+
+      imgTabBtn.className = `px-3 py-1.5 rounded-md font-semibold cursor-pointer transition ${
+        isImg ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'
+      }`;
+      txtTabBtn.className = `px-3 py-1.5 rounded-md font-semibold cursor-pointer transition ${
+        !isImg ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'
+      }`;
+
+      hBtn.className = `px-2.5 py-1.5 rounded-md font-semibold cursor-pointer transition ${
+        state.exportOrient === 'horizontal' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'
+      }`;
+      vBtn.className = `px-2.5 py-1.5 rounded-md font-semibold cursor-pointer transition ${
+        state.exportOrient === 'vertical' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'
+      }`;
+
+      orientGroup.classList.toggle('hidden', !isImg);
+      document.getElementById('export-image-pane').classList.toggle('hidden', !isImg);
+      document.getElementById('export-image-actions').classList.toggle('hidden', !isImg);
+      document.getElementById('export-text-pane').classList.toggle('hidden', isImg);
+      document.getElementById('export-text-actions').classList.toggle('hidden', isImg);
+
+      if (isImg) {
+        const cvs = buildScheduleExportCanvas(state.exportOrient);
+        if (cvs && cvs.toDataURL) {
+          lastRenderedExportCanvas = cvs;
+          document.getElementById('export-preview-img').src = cvs.toDataURL('image/png');
+        }
+        const shareBtn = document.getElementById('btn-native-share-img');
+        if (shareBtn) {
+          const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
+          shareBtn.classList.toggle('hidden', !canNativeShare);
+        }
+      }
+    }
+
+    function setExportTab(tab) {
+      state.exportTab = tab;
+      document.getElementById('copy-status').textContent = '';
+      refreshExportModalView();
+    }
+
+    function setExportOrient(orient) {
+      state.exportOrient = orient;
+      document.getElementById('copy-status').textContent = '';
+      refreshExportModalView();
+    }
+
     function openExportModal() {
       const week = getWeekInfo(state.currentWeekIdx);
+      state.exportOrient = state.orientation || 'horizontal';
+      state.exportTab = 'image';
+
+      // Clean schedule-only text (no cumulative hours clutter!)
       const lines = [];
       lines.push(`【門市週班表】${week.fullLabel}`);
       lines.push('────────────────────');
-
       for (let d = 0; d < 7; d++) {
         lines.push(`${DAY_NAMES[d]} (${week.dates[d]})`);
         for (const s of SHIFTS) {
-          const entries = getCellAssignments(d, s.id)
-            .map(a => {
-              const emp = getEmployeeById(a.empId);
-              if (!emp) return null;
-              const sp = getAssignmentSpan(a, s);
-              return `${emp.name}(${formatTimeSpan(sp.startH, sp.endH, false)})`;
-            })
-            .filter(Boolean);
-          lines.push(`  ${s.name}：${entries.length ? entries.join('、') : '待排'}`);
+          const entries = getCleanCellEntries(d, s).map(e => `${e.name}(${e.timeStr})`);
+          lines.push(`  ${s.name}：${entries.length ? entries.join('、') : '—'}`);
         }
-      }
-
-      lines.push('────────────────────');
-      lines.push('【個人時數與出勤天數（一例一休 ≤5天）】');
-      for (const emp of state.employees) {
-        const curr = getEmpWeekHours(emp.id);
-        const days = getEmpWeekWorkedDays(emp.id);
-        const prev = getEmpPrevWeekHours(emp);
-        lines.push(`・${emp.name}：${curr}h · 出勤 ${days}/5 天（前週 ${prev}h）`);
       }
 
       document.getElementById('export-textarea').value = lines.join('\n');
       document.getElementById('copy-status').textContent = '';
+      refreshExportModalView();
       document.getElementById('export-modal').classList.remove('hidden');
+    }
+
+    function downloadScheduleImage(format = 'png') {
+      const cvs = lastRenderedExportCanvas || buildScheduleExportCanvas(state.exportOrient);
+      if (!cvs || !cvs.toDataURL) return;
+      const week = getWeekInfo(state.currentWeekIdx);
+      const isJpg = format === 'jpg' || format === 'jpeg';
+      const mime = isJpg ? 'image/jpeg' : 'image/png';
+      const ext = isJpg ? 'jpg' : 'png';
+      const dataUrl = isJpg ? cvs.toDataURL(mime, 0.94) : cvs.toDataURL(mime);
+
+      const link = document.createElement('a');
+      link.download = `門市班表_${week.isoDates[0]}_${week.isoDates[6]}.${ext}`;
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      document.getElementById('copy-status').textContent = `✅ 已下載 ${ext.toUpperCase()} 班表圖檔！`;
+    }
+
+    async function shareScheduleImageNative() {
+      const cvs = lastRenderedExportCanvas || buildScheduleExportCanvas(state.exportOrient);
+      if (!cvs || !cvs.toBlob || typeof navigator === 'undefined' || !navigator.share) return;
+      const week = getWeekInfo(state.currentWeekIdx);
+      cvs.toBlob(async (blob) => {
+        if (!blob) return;
+        try {
+          const file = new File([blob], `門市班表_${week.isoDates[0]}.png`, { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: `門市週班表 ${week.shortLabel}`,
+              files: [file]
+            });
+            document.getElementById('copy-status').textContent = '✅ 已開啟分享選單！';
+          } else {
+            downloadScheduleImage('png');
+          }
+        } catch (_) {}
+      }, 'image/png');
     }
 
     async function copyScheduleText() {
@@ -4718,10 +5256,10 @@
       textarea.select();
       try {
         await navigator.clipboard.writeText(textarea.value);
-        document.getElementById('copy-status').textContent = '✅ 已複製到剪貼簿';
+        document.getElementById('copy-status').textContent = '✅ 已複製班表文字';
       } catch (_) {
         document.execCommand('copy');
-        document.getElementById('copy-status').textContent = '✅ 已複製到剪貼簿';
+        document.getElementById('copy-status').textContent = '✅ 已複製班表文字';
       }
     }
 
