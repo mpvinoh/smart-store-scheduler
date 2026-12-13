@@ -164,10 +164,10 @@
         <!-- Desktop Week Switcher -->
         <div class="hidden sm:inline-flex items-center surface-card rounded-lg px-1 py-0.5 text-xs">
           <button id="btn-prev-week-desk" type="button" onclick="changeWeek(-1)" class="px-2 py-1 rounded hover:opacity-75 cursor-pointer" title="上一週">◀</button>
-          <span id="week-label-desk" class="px-2 font-semibold tabular-nums whitespace-nowrap">11/30 – 12/06（本週）</span>
+          <span id="week-label-desk" class="px-2 font-semibold tabular-nums whitespace-nowrap">12/07 – 12/13（本週）</span>
           <button id="btn-next-week-desk" type="button" onclick="changeWeek(1)" class="px-2 py-1 rounded hover:opacity-75 cursor-pointer" title="下一週">▶</button>
         </div>
-        <button id="btn-back-current-desk" type="button" onclick="jumpToWeekOffset(0)" class="hidden text-xs px-2 py-1 rounded-md surface-subtle hover:text-[var(--primary)] font-medium cursor-pointer">
+        <button id="btn-back-current-desk" type="button" onclick="jumpToTodayWeek()" class="hidden text-xs px-2 py-1 rounded-md surface-subtle hover:text-[var(--primary)] font-medium cursor-pointer">
           回本週
         </button>
 
@@ -185,19 +185,26 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2">
         <!-- Mobile Week Switcher -->
-        <div class="flex sm:hidden flex-1 items-center justify-between surface-card rounded-xl px-1.5 min-h-[40px] text-xs">
-          <button id="btn-prev-week-mob" type="button" onclick="changeWeek(-1)" class="w-8 h-8 rounded-lg flex items-center justify-center surface-hover cursor-pointer">◀</button>
-          <div class="flex items-center gap-1.5">
-            <span id="week-label-mob" class="font-semibold tabular-nums">11/30 – 12/06（本週）</span>
-            <button id="btn-back-current-mob" type="button" onclick="jumpToWeekOffset(0)" class="hidden px-1.5 py-0.5 rounded surface-subtle text-xs cursor-pointer">回本週</button>
+        <div class="flex sm:hidden flex-1 min-w-0 items-center justify-between surface-card rounded-xl px-1 min-h-[40px] text-xs">
+          <button id="btn-prev-week-mob" type="button" onclick="changeWeek(-1)" class="w-7 h-8 rounded-lg flex items-center justify-center surface-hover cursor-pointer shrink-0">◀</button>
+          <div class="flex items-center gap-1 min-w-0 truncate">
+            <span id="week-label-mob" class="font-semibold tabular-nums truncate">12/07 – 12/13（本週）</span>
+            <button id="btn-back-current-mob" type="button" onclick="jumpToTodayWeek()" class="hidden px-1.5 py-0.5 rounded surface-subtle text-xs cursor-pointer shrink-0">回本週</button>
           </div>
-          <button id="btn-next-week-mob" type="button" onclick="changeWeek(1)" class="w-8 h-8 rounded-lg flex items-center justify-center surface-hover cursor-pointer">▶</button>
+          <button id="btn-next-week-mob" type="button" onclick="changeWeek(1)" class="w-7 h-8 rounded-lg flex items-center justify-center surface-hover cursor-pointer shrink-0">▶</button>
         </div>
 
+        <!-- Leave Screenshot / LINE Announcement Smart Import Button -->
+        <button id="btn-open-leave-import" type="button" onclick="openLeaveImportModal()" class="min-h-[40px] sm:min-h-0 px-2.5 sm:px-3 py-2 rounded-xl sm:rounded-lg surface-card surface-hover font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer shrink-0" title="上傳 LINE 休假公告截圖或排休圖檔，自動比對新人員並一鍵排班">
+          <span>📸</span>
+          <span class="sm:hidden">休假圖</span>
+          <span class="hidden sm:inline">匯入休假圖</span>
+        </button>
+
         <!-- Primary AI CTA -->
-        <button id="btn-auto-schedule" type="button" onclick="runSmartSchedule()" class="min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-xl sm:rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:opacity-90 active:scale-[0.99] transition cursor-pointer shrink-0">
+        <button id="btn-auto-schedule" type="button" onclick="runSmartSchedule()" class="min-h-[40px] sm:min-h-0 px-3 sm:px-3.5 py-2 rounded-xl sm:rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold text-xs sm:text-sm flex items-center justify-center gap-1 hover:opacity-90 active:scale-[0.99] transition cursor-pointer shrink-0">
           <span>✨ AI 一鍵排班</span>
         </button>
 
@@ -358,6 +365,9 @@
           <div class="text-[var(--muted-foreground)]">異動會自動記憶於本機瀏覽器；亦可點「備份／還原」跨裝置同步或提供給 AI 寫入預設名單</div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openLeaveImportModal()" class="px-3 py-2 rounded-lg tint-success text-xs font-bold cursor-pointer">
+            📸 匯入休假圖／LINE 公告
+          </button>
           <button id="btn-add-employee" type="button" onclick="openAddEmployeeModal()" class="px-3 py-2 rounded-lg surface-subtle surface-hover text-xs font-bold cursor-pointer">
             ＋ 新增新人
           </button>
@@ -395,9 +405,14 @@
             </p>
           </div>
 
-          <button type="button" onclick="openFutureLeaveModal(null)" class="px-3.5 py-2 rounded-lg surface-subtle surface-hover text-xs font-bold transition cursor-pointer shrink-0">
-            ＋ 登記未來休假／連休
-          </button>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="openLeaveImportModal()" class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold transition cursor-pointer">
+              📸 上傳休假圖檔快速匯入
+            </button>
+            <button type="button" onclick="openFutureLeaveModal(null)" class="px-3.5 py-2 rounded-lg surface-subtle surface-hover text-xs font-bold transition cursor-pointer">
+              ＋ 單筆登記休假
+            </button>
+          </div>
         </div>
 
         <div id="future-overlap-alert" class="hidden rounded-lg px-3 py-2 text-xs tint-warning"></div>
@@ -771,14 +786,119 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- MODAL 8: Leave Screenshot / LINE Announcement OCR & Roster Diff Modal -->
+  <!-- ===================================================================== -->
+  <div id="leave-image-import-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'leave-image-import-modal')">
+    <div class="surface-card w-full sm:max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[92vh] flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+      <div class="p-3.5 sm:p-4 border-b border-[var(--card-border)] flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold">📸 上傳員工休假圖檔 ／ LINE 休假公告</h3>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+            自動辨識休假日期、比對哪些人是新增人力（詢問是否加入排班），未提及者維持上週原班人馬
+          </p>
+        </div>
+        <button type="button" onclick="closeModal('leave-image-import-modal')" class="w-8 h-8 rounded-lg surface-subtle flex items-center justify-center text-xs shrink-0 cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-3.5 sm:p-4 flex-1 overflow-y-auto space-y-3.5 text-xs sm:text-sm">
+        <!-- Step 1: Image Upload / Drop / Paste + OCR Preview -->
+        <div id="leave-img-dropzone"
+          ondragover="handleLeaveDropzoneDragOver(event)"
+          ondrop="handleLeaveDropzoneDrop(event)"
+          class="p-3 rounded-xl surface-subtle border border-dashed border-[var(--border)] space-y-2.5">
+          <input id="leave-img-file-input" type="file" accept="image/*" class="hidden" onchange="handleLeaveImageSelected(event)" />
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="document.getElementById('leave-img-file-input').click()" class="px-3.5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer flex items-center gap-1.5">
+                <span>📷 選擇休假截圖／拍假表</span>
+              </button>
+              <button type="button" onclick="pasteLeaveTextFromClipboard()" class="px-3 py-2 rounded-xl surface-card surface-hover text-xs font-semibold cursor-pointer">
+                📋 貼上 LINE 文字
+              </button>
+              <button id="leave-btn-demo-sandbox" type="button" onclick="loadSampleLeaveAnnouncement()" class="hidden px-3 py-2 rounded-xl tint-warning text-xs font-semibold cursor-pointer">
+                🧪 載入休假公告範例
+              </button>
+            </div>
+            <span class="text-xs text-[var(--muted-foreground)]">支援手機截圖（含深色背景／藍字日期）、拖曳或 Ctrl+V 貼圖</span>
+          </div>
+
+          <!-- Thumbnail + Live OCR Progress -->
+          <div id="leave-ocr-preview-box" class="hidden p-2.5 rounded-xl surface-card flex items-center gap-3">
+            <img id="leave-ocr-thumb-img" alt="上傳休假圖預覽" class="w-14 h-16 object-cover rounded-lg border border-[var(--border)] shrink-0" />
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <div id="leave-ocr-status-text" class="text-xs font-semibold truncate">準備辨識圖檔...</div>
+              <div class="w-full h-1.5 rounded-full surface-subtle overflow-hidden">
+                <div id="leave-ocr-progress-bar" class="h-full bg-[var(--primary)] transition-all duration-200" style="width: 8%"></div>
+              </div>
+            </div>
+            <button type="button" onclick="document.getElementById('leave-img-file-input').click()" class="px-2.5 py-1.5 rounded-lg surface-subtle text-xs font-medium shrink-0 cursor-pointer">
+              換圖
+            </button>
+          </div>
+
+          <!-- Editable Recognized Text / Direct LINE Text Input -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="leave-raw-text-input" class="font-semibold">📝 圖檔辨識結果 ／ 休假公告文字（可直接修改或補字，下方即時重抓）</label>
+              <button type="button" onclick="clearLeaveImportInput()" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">清空文字</button>
+            </div>
+            <textarea id="leave-raw-text-input" rows="4" oninput="refreshLeaveImportAnalysis()" placeholder="上傳截圖後會自動辨識填入，也可直接貼上 LINE 休假公告，例如：&#10;12/10-18 敏綺&#10;12/8.21.23 筱雯&#10;12/16-18、22-24、30 苡瑄&#10;12/17-21 玟婷" class="w-full p-2.5 rounded-xl surface-card text-xs leading-relaxed text-[var(--foreground)]"></textarea>
+          </div>
+        </div>
+
+        <!-- Step 2: Smart Roster Comparison (Newcomers Prompt vs Unchanged Original Crew) -->
+        <div id="leave-roster-diff-panel" class="space-y-2.5"></div>
+
+        <!-- Step 3: Parsed Leave Date Ranges Preview -->
+        <div id="leave-parsed-list-panel" class="space-y-2"></div>
+
+        <!-- Step 4: Target Scheduling Week & Rebuild Preference -->
+        <div class="p-3 rounded-xl surface-subtle space-y-2.5 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="leave-import-target-week" class="block font-bold mb-1">🎯 匯入後要排哪一週的班表？</label>
+              <select id="leave-import-target-week" onchange="refreshLeaveImportAnalysis()" class="w-full px-2.5 py-2 rounded-xl surface-card text-[var(--foreground)] font-semibold"></select>
+            </div>
+            <div>
+              <label for="leave-import-rebuild-mode" class="block font-bold mb-1">⚙️ 一鍵排班方式</label>
+              <select id="leave-import-rebuild-mode" class="w-full px-2.5 py-2 rounded-xl surface-card text-[var(--foreground)] font-medium">
+                <option value="optimize" selected>✨ 依最新休假與人力重新最佳化該週（保留 📌 固定班）</option>
+                <option value="fill_only">🛡️ 保持該週已排人員不動，僅補空缺（休假者自動空出）</option>
+              </select>
+            </div>
+          </div>
+          <p class="text-[var(--muted-foreground)] leading-snug">
+            💡 圖中所有跨週／跨月休假（含本月與下個月）都會一併存入行事曆；未來排到對應週次時 AI 皆會自動避開。
+          </p>
+        </div>
+      </div>
+
+      <!-- Sticky Footer Actions -->
+      <div class="px-3.5 sm:px-4 py-3 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="closeModal('leave-image-import-modal')" class="px-3 py-2 rounded-xl surface-subtle text-xs font-semibold cursor-pointer">
+          取消
+        </button>
+        <div class="flex flex-wrap items-center gap-2 ml-auto">
+          <button id="btn-commit-leave-only" type="button" onclick="commitLeaveImageImport(false)" class="px-3.5 py-2 rounded-xl surface-subtle surface-hover text-xs font-semibold cursor-pointer">
+            📥 僅匯入休假與人員
+          </button>
+          <button id="btn-commit-leave-and-schedule" type="button" onclick="commitLeaveImageImport(true)" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 transition cursor-pointer">
+            ✨ 匯入並一鍵排班
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 1. Timezone-Safe ISO Calendar Engine & Store Constants
     // =========================================================================
     const DAILY_MAX_HOURS = 8;
-    const BASE_MONDAY_ISO = '2026-11-30'; // Week 0 (本週) Monday
+    const BASE_MONDAY_ISO = '2026-11-30'; // Fixed storage anchor for w_0, w_1, w_2... (never alter so cloud schedules stay aligned!)
     const MIN_WEEK_OFFSET = -1;
-    const MAX_WEEK_OFFSET = 12; // 支援往後預覽與排班達 3 個月（12 週）
 
     const DAY_NAMES = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'];
     const SHORT_DAYS = ['一', '二', '三', '四', '五', '六', '日'];
@@ -861,6 +981,24 @@
       return Math.floor(diffDaysISO(BASE_MONDAY_ISO, iso) / 7);
     }
 
+    // Current Taiwan date (UTC+8) so "本週 / 下週" & cross-year leave dates stay accurate permanently
+    function getTodayTaiwanISO() {
+      const twMs = Date.now() + 8 * 3600 * 1000;
+      const dt = new Date(twMs);
+      const y = dt.getUTCFullYear();
+      const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(dt.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getTodayWeekOffset() {
+      return Math.max(0, getWeekOffsetForISO(getTodayTaiwanISO()));
+    }
+
+    function getMaxWeekOffset() {
+      return Math.max(20, getTodayWeekOffset() + 16); // 永遠支援從今天往後預排 4 個月（16 週）
+    }
+
     function formatShortMD(iso) {
       const [, m, d] = iso.split('-');
       return `${m}/${d}`;
@@ -876,21 +1014,23 @@
       const isoDates = [0, 1, 2, 3, 4, 5, 6].map(i => addDaysISO(monIso, i));
       const dates = isoDates.map(formatShortMD);
       const dayNums = isoDates.map(s => s.slice(8));
-      const sunIso = isoDates[6];
       const yr = monIso.slice(0, 4);
+      const todayOff = getTodayWeekOffset();
+      const rel = weekOffset - todayOff;
 
       let suffix = '';
-      if (weekOffset === 0) suffix = '（本週）';
-      else if (weekOffset === 1) suffix = '（下週）';
-      else if (weekOffset > 1) suffix = `（+${weekOffset}週）`;
-      else if (weekOffset === -1) suffix = '（上週）';
-      else suffix = `（${weekOffset}週）`;
+      if (rel === 0) suffix = '（本週）';
+      else if (rel === 1) suffix = '（下週）';
+      else if (rel > 1) suffix = `（+${rel}週）`;
+      else if (rel === -1) suffix = '（上週）';
+      else suffix = `（${rel}週）`;
 
       const prevMon = addDaysISO(monIso, -7);
       const prevSun = addDaysISO(monIso, -1);
 
       return {
         offset: weekOffset,
+        relFromToday: rel,
         isoDates,
         dates,
         dayNums,
@@ -2131,8 +2271,9 @@
 
     function renderAll() {
       const week = getWeekInfo(state.currentWeekIdx);
+      const todayOff = getTodayWeekOffset();
       const isFirst = state.currentWeekIdx <= MIN_WEEK_OFFSET;
-      const isLast = state.currentWeekIdx >= MAX_WEEK_OFFSET;
+      const isLast = state.currentWeekIdx >= getMaxWeekOffset();
 
       document.getElementById('week-label-desk').textContent = week.shortLabel;
       document.getElementById('week-label-mob').textContent = week.shortLabel;
@@ -2150,7 +2291,7 @@
       // Show "回本週" button when viewing other weeks
       for (const id of ['btn-back-current-desk', 'btn-back-current-mob']) {
         const el = document.getElementById(id);
-        if (state.currentWeekIdx !== 0) {
+        if (state.currentWeekIdx !== todayOff) {
           el.classList.remove('hidden');
         } else {
           el.classList.add('hidden');
@@ -3140,7 +3281,7 @@
     }
 
     function jumpToDateWeek(iso) {
-      const targetOffset = Math.max(MIN_WEEK_OFFSET, Math.min(MAX_WEEK_OFFSET, getWeekOffsetForISO(iso)));
+      const targetOffset = Math.max(MIN_WEEK_OFFSET, Math.min(getMaxWeekOffset(), getWeekOffsetForISO(iso)));
       state.currentWeekIdx = targetOffset;
       if (computeWeekStats(targetOffset).totalAssigned === 0) {
         runSmartSchedule(true, targetOffset);
@@ -4181,6 +4322,10 @@
     }
 
     function saveStateToStorage() {
+      if (state.isBootingCloud) {
+        saveLocalSnapshotOnly();
+        return;
+      }
       state.lastUpdatedAt = Date.now();
       saveLocalSnapshotOnly();
       if (state.cloudDbUrl && !state.isApplyingRemote) {
@@ -5277,8 +5422,12 @@
       jumpToWeekOffset(state.currentWeekIdx + delta);
     }
 
+    function jumpToTodayWeek() {
+      jumpToWeekOffset(getTodayWeekOffset());
+    }
+
     function jumpToWeekOffset(nextOffset) {
-      if (nextOffset < MIN_WEEK_OFFSET || nextOffset > MAX_WEEK_OFFSET) return;
+      if (nextOffset < MIN_WEEK_OFFSET || nextOffset > getMaxWeekOffset()) return;
       state.currentWeekIdx = nextOffset;
       if (computeWeekStats(nextOffset).totalAssigned === 0) {
         runSmartSchedule(true, nextOffset);
@@ -5288,7 +5437,8 @@
     }
 
     function closeModal(id) {
-      document.getElementById(id).classList.add('hidden');
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
     }
 
     function handleBackdropClick(event, id) {
@@ -5316,9 +5466,991 @@
         .replace(/"/g, '&quot;');
     }
 
+    // =========================================================================
+    // 11. Leave Screenshot OCR, LINE Announcement Parser & Roster Diff Importer
+    // =========================================================================
+    const LEAVE_STOP_NAMES = new Set([
+      '週一','週二','週三','週四','週五','週六','週日','週天',
+      '星期一','星期二','星期三','星期四','星期五','星期六','星期日','星期天',
+      '禮拜一','禮拜二','禮拜三','禮拜四','禮拜五','禮拜六','禮拜日','禮拜天',
+      '休假公告','公告','排假','休假','請假','班表','上午','下午','晚上','凌晨',
+      '今天','昨天','明天','照片','貼圖','影片','通話','已讀','未讀','收回','訊息'
+    ]);
+
+    state.leaveImport = {
+      leaveType: 'confirmed',
+      personDecisions: {},   // normKey -> { action: 'add'|'skip'|'map', mapEmpId: '', role: 'pt', shifts: ['morning','evening'] }
+      excludedRanges: {},    // 'normKey|startIso|endIso' -> true
+      isOcrRunning: false
+    };
+
+    let cachedOcrWorker = null;
+    let tesseractScriptPromise = null;
+
+    function normalizePersonKey(name) {
+      return String(name || '').trim().toLowerCase();
+    }
+
+    function findMatchingExistingEmployee(rawName) {
+      const key = normalizePersonKey(rawName);
+      if (!key) return null;
+      return state.employees.find(e => normalizePersonKey(e.name) === key) || null;
+    }
+
+    function inferLeaveYearForMD(month, day, refIso = getTodayTaiwanISO()) {
+      const [ry, rm, rd] = refIso.split('-').map(Number);
+      const refMs = Date.UTC(ry, rm - 1, rd);
+      let bestYear = ry;
+      let bestDist = Infinity;
+      for (const y of [ry - 1, ry, ry + 1]) {
+        const dt = new Date(Date.UTC(y, month - 1, day));
+        if (dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== month || dt.getUTCDate() !== day) continue;
+        const diffDays = Math.round((dt.getTime() - refMs) / 86400000);
+        if (diffDays >= -60 && diffDays <= 300) return y;
+        const dist = Math.abs(diffDays);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestYear = y;
+        }
+      }
+      return bestYear;
+    }
+
+    function makeCheckedISO(y, m, d) {
+      if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== m || dt.getUTCDate() !== d) return null;
+      return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
+    function parseLeaveDateExprToRanges(expr, refIso = getTodayTaiwanISO()) {
+      if (!expr) return [];
+      let s = String(expr)
+        .replace(/／/g, '/')
+        .replace(/（[^）]*）/g, '')
+        .replace(/\([^)]*\)/g, '')
+        .replace(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日號]?/g, '$1/$2')
+        .replace(/(\d{1,2})\s*[日號]/g, '$1')
+        .replace(/[～~—–－﹣至到]/g, '-')
+        .replace(/\s*\/\s*/g, '/')
+        .replace(/\s*-\s*/g, '-')
+        .trim();
+
+      if (!/^\d{1,2}\/\d{1,2}/.test(s)) return [];
+
+      const tokens = s.split(/[、,，.。;；\s]+/).filter(Boolean);
+      let curMonth = null;
+      let curYear = null;
+      const isoSet = new Set();
+
+      for (const tok of tokens) {
+        const rangeMatch = tok.match(/^(?:(\d{1,2})\/)?(\d{1,2})-(?:(\d{1,2})\/)?(\d{1,2})$/);
+        if (rangeMatch) {
+          const m1 = rangeMatch[1] ? Number(rangeMatch[1]) : curMonth;
+          const d1 = Number(rangeMatch[2]);
+          if (!m1) continue;
+          curMonth = m1;
+          const y1 = inferLeaveYearForMD(m1, d1, refIso);
+          curYear = y1;
+          const m2 = rangeMatch[3] ? Number(rangeMatch[3]) : m1;
+          const d2 = Number(rangeMatch[4]);
+          let y2 = rangeMatch[3] ? inferLeaveYearForMD(m2, d2, refIso) : y1;
+          if (m2 < m1 && y2 === y1) y2 = y1 + 1;
+
+          const startIso = makeCheckedISO(y1, m1, d1);
+          const endIso = makeCheckedISO(y2, m2, d2);
+          if (startIso && endIso) {
+            const span = diffDaysISO(startIso, endIso);
+            if (span >= 0 && span <= 45) {
+              for (let i = 0; i <= span; i++) isoSet.add(addDaysISO(startIso, i));
+              curMonth = m2;
+              curYear = y2;
+            }
+          }
+          continue;
+        }
+
+        const singleMatch = tok.match(/^(?:(\d{1,2})\/)?(\d{1,2})$/);
+        if (singleMatch) {
+          const m = singleMatch[1] ? Number(singleMatch[1]) : curMonth;
+          const d = Number(singleMatch[2]);
+          if (!m) continue;
+          curMonth = m;
+          const y = singleMatch[1] ? inferLeaveYearForMD(m, d, refIso) : (curYear || inferLeaveYearForMD(m, d, refIso));
+          curYear = y;
+          const iso = makeCheckedISO(y, m, d);
+          if (iso) isoSet.add(iso);
+        }
+      }
+
+      const sorted = Array.from(isoSet).sort();
+      if (sorted.length === 0) return [];
+      const ranges = [];
+      let rStart = sorted[0];
+      let rPrev = sorted[0];
+      for (let i = 1; i < sorted.length; i++) {
+        if (diffDaysISO(rPrev, sorted[i]) === 1) {
+          rPrev = sorted[i];
+        } else {
+          ranges.push({ startIso: rStart, endIso: rPrev });
+          rStart = sorted[i];
+          rPrev = sorted[i];
+        }
+      }
+      ranges.push({ startIso: rStart, endIso: rPrev });
+      return ranges;
+    }
+
+    function extractValidNamesFromLeaveLine(rawNamePart) {
+      if (!rawNamePart) return { names: [], note: '' };
+      let s = String(rawNamePart).trim();
+      let note = '';
+      const noteMatch = s.match(/[（(]([^）)]{1,20})[)）]/);
+      if (noteMatch) {
+        const inside = noteMatch[1].trim();
+        if (!/^[週星期禮拜]?[一二三四五六日天]$/.test(inside)) note = inside;
+        s = s.replace(/[（(][^）)]*[)）]/g, ' ').trim();
+      }
+
+      let prev;
+      do {
+        prev = s;
+        s = s.replace(/([\u4e00-\u9fff])\s+([\u4e00-\u9fff])/g, '$1$2');
+      } while (s !== prev);
+
+      s = s.replace(/^[:：\-—–·•*🌸📢📣\s]+|[:：\-—–·•*!！。，,\s]+$/g, '').trim();
+      if (!s) return { names: [], note };
+      if (/已設定公告|已收回訊息|排假|提出|不一定能|休到喔|門市|員工/.test(s)) {
+        return { names: [], note: '' };
+      }
+
+      const parts = s.split(/[、,，/&＆\s]+/).map(p => p.trim()).filter(Boolean);
+      const validNames = [];
+      for (const p of parts) {
+        if (LEAVE_STOP_NAMES.has(p)) continue;
+        if (/^(?:週|星期|禮拜)[一二三四五六日天]$/.test(p)) continue;
+        if (findMatchingExistingEmployee(p) || /^[A-Za-z\u4e00-\u9fff]{2,14}$/.test(p)) {
+          validNames.push(p);
+        }
+      }
+      return { names: validNames, note };
+    }
+
+    function parseLeaveAnnouncementText(rawText, refIso = getTodayTaiwanISO()) {
+      const lines = String(rawText || '').split(/\r?\n/);
+      const entries = [];
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        if (/^\d{1,2}:\d{2}/.test(line) || /^(?:上午|下午)\s*\d{1,2}:\d{2}$/.test(line)) continue;
+
+        const norm = line
+          .replace(/^[\s*•·🌸📢📣▶️▸\-“"「『【]+/, '')
+          .replace(/／/g, '/')
+          .replace(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日號]?/g, '$1/$2')
+          .trim();
+
+        // Pattern A: Date(s) first, then Name(s) — e.g. "12/16-18、22-24、30 苡瑄" or "12/8.21.23 筱雯"
+        const patA = norm.match(/^(\d{1,2}\s*\/\s*\d{1,2}(?:[（(][週星期]?[一二三四五六日天][)）])?(?:[\s,，、.。;；\-~～—–－至到\/]*\d{1,2}(?:\s*\/\s*\d{1,2})?(?:\s*[日號])?(?:[（(][週星期]?[一二三四五六日天][)）])?)*)\s+(.+)$/);
+        if (patA) {
+          const ranges = parseLeaveDateExprToRanges(patA[1], refIso);
+          const { names, note } = extractValidNamesFromLeaveLine(patA[2]);
+          if (ranges.length > 0 && names.length > 0) {
+            for (const name of names) entries.push({ name, ranges, note, rawLine: line });
+            continue;
+          }
+        }
+
+        // Pattern B: Name(s) first, then Date(s) — e.g. "玟婷：12/17-21"
+        const patB = norm.match(/^([^\d:：\/]+?)[\s:：]+(\d{1,2}\s*\/\s*\d{1,2}.*)$/);
+        if (patB) {
+          let noteExtra = '';
+          const tailNote = patB[2].match(/[（(]([^）)]+)[)）]\s*$/);
+          if (tailNote && !/^[週星期禮拜]?[一二三四五六日天]$/.test(tailNote[1].trim())) {
+            noteExtra = tailNote[1].trim();
+          }
+          const ranges = parseLeaveDateExprToRanges(patB[2], refIso);
+          const { names, note } = extractValidNamesFromLeaveLine(patB[1]);
+          if (ranges.length > 0 && names.length > 0) {
+            for (const name of names) entries.push({ name, ranges, note: note || noteExtra, rawLine: line });
+            continue;
+          }
+        }
+
+        // Pattern C: Explicit newcomer / no-leave roster line — e.g. "新增：小傑" or "崇維（無休）"
+        const patC = norm.match(/^(?:(?:新增|新人|新進|支援)\s*[:：]\s*(.+)|([A-Za-z\u4e00-\u9fff\s]{2,14})\s*[（(]?(?:無休|不休|全勤|皆可)[)）]?)$/);
+        if (patC) {
+          const { names } = extractValidNamesFromLeaveLine(patC[1] || patC[2]);
+          for (const name of names) entries.push({ name, ranges: [], note: '無休', rawLine: line });
+        }
+      }
+
+      // Merge entries by normalized person name
+      const byPerson = new Map();
+      for (const ent of entries) {
+        const key = normalizePersonKey(ent.name);
+        if (!byPerson.has(key)) {
+          byPerson.set(key, {
+            key,
+            displayName: ent.name,
+            matchedEmp: findMatchingExistingEmployee(ent.name),
+            isoDatesSet: new Set(),
+            notesSet: new Set()
+          });
+        }
+        const rec = byPerson.get(key);
+        if (ent.note && ent.note !== '無休') rec.notesSet.add(ent.note);
+        for (const r of ent.ranges) {
+          const cnt = diffDaysISO(r.startIso, r.endIso);
+          for (let i = 0; i <= cnt; i++) rec.isoDatesSet.add(addDaysISO(r.startIso, i));
+        }
+      }
+
+      const peopleList = [];
+      for (const rec of byPerson.values()) {
+        const sortedIsos = Array.from(rec.isoDatesSet).sort();
+        const mergedRanges = [];
+        if (sortedIsos.length > 0) {
+          let s0 = sortedIsos[0];
+          let p0 = sortedIsos[0];
+          for (let i = 1; i < sortedIsos.length; i++) {
+            if (diffDaysISO(p0, sortedIsos[i]) === 1) {
+              p0 = sortedIsos[i];
+            } else {
+              mergedRanges.push({ startIso: s0, endIso: p0 });
+              s0 = sortedIsos[i];
+              p0 = sortedIsos[i];
+            }
+          }
+          mergedRanges.push({ startIso: s0, endIso: p0 });
+        }
+        peopleList.push({
+          key: rec.key,
+          displayName: rec.displayName,
+          matchedEmp: rec.matchedEmp,
+          totalDays: sortedIsos.length,
+          ranges: mergedRanges,
+          note: Array.from(rec.notesSet).join('、')
+        });
+      }
+      return peopleList;
+    }
+
+    state.leaveImport.lastParsedPeople = [];
+
+    function ensureNewPersonDecision(personKey) {
+      if (!state.leaveImport.personDecisions[personKey]) {
+        state.leaveImport.personDecisions[personKey] = {
+          action: 'add', // default to 'add' with explicit toggle so manager can 1-click include or skip
+          mapEmpId: state.employees[0] ? state.employees[0].id : '',
+          role: 'pt',
+          shifts: ['morning', 'evening']
+        };
+      }
+      return state.leaveImport.personDecisions[personKey];
+    }
+
+    function openLeaveImportModal() {
+      const todayOff = getTodayWeekOffset();
+      // Default target week to Next Week (todayOff + 1), or currentWeekIdx if user already navigated further ahead
+      const defaultTargetWeek = state.currentWeekIdx > todayOff ? state.currentWeekIdx : (todayOff + 1);
+      const maxW = getMaxWeekOffset();
+      const sel = document.getElementById('leave-import-target-week');
+      const opts = [];
+      for (let w = todayOff; w <= Math.min(maxW, todayOff + 10); w++) {
+        const info = getWeekInfo(w);
+        opts.push(`<option value="${w}" ${w === defaultTargetWeek ? 'selected' : ''}>${escapeHtml(info.fullLabel)}</option>`);
+      }
+      sel.innerHTML = opts.join('');
+      sel.value = String(defaultTargetWeek);
+
+      const demoBtn = document.getElementById('leave-btn-demo-sandbox');
+      if (demoBtn) {
+        demoBtn.classList.toggle('hidden', !isInsideSandboxedPreview());
+      }
+
+      refreshLeaveImportAnalysis();
+      document.getElementById('leave-image-import-modal').classList.remove('hidden');
+    }
+
+    function clearLeaveImportInput() {
+      document.getElementById('leave-raw-text-input').value = '';
+      document.getElementById('leave-ocr-preview-box').classList.add('hidden');
+      const fileInput = document.getElementById('leave-img-file-input');
+      if (fileInput) fileInput.value = '';
+      state.leaveImport.excludedRanges = {};
+      refreshLeaveImportAnalysis();
+    }
+
+    async function pasteLeaveTextFromClipboard() {
+      const ta = document.getElementById('leave-raw-text-input');
+      if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.readText) {
+        try {
+          const txt = await navigator.clipboard.readText();
+          if (txt && txt.trim()) {
+            ta.value = txt.trim();
+            refreshLeaveImportAnalysis();
+            showToast('📋 已貼上剪貼簿休假文字並完成比對！', 'success');
+            return;
+          }
+        } catch (_) {}
+      }
+      ta.focus();
+      showToast('請長按下方文字框點選「貼上」即可匯入 LINE 休假公告文字。', 'info');
+    }
+
+    function loadSampleLeaveAnnouncement() {
+      const ta = document.getElementById('leave-raw-text-input');
+      ta.value = [
+        '📢休假公告',
+        '12/10-18 敏綺',
+        '12/8.21.23 筱雯',
+        '12/2.9.11 苡瑄',
+        '12/16-18、22-24、30 苡瑄',
+        '12/17-21 玟婷',
+        '12/12.13.24 崇維',
+        '1/16-26 Emily'
+      ].join('\n');
+      refreshLeaveImportAnalysis();
+    }
+
+    function setLeaveOcrProgressUI(msg, pct, showBox = true) {
+      const box = document.getElementById('leave-ocr-preview-box');
+      const txt = document.getElementById('leave-ocr-status-text');
+      const bar = document.getElementById('leave-ocr-progress-bar');
+      if (box) box.classList.toggle('hidden', !showBox);
+      if (txt) txt.textContent = msg;
+      if (bar) bar.style.width = `${Math.max(5, Math.min(100, pct))}%`;
+    }
+
+    function loadTesseractScript() {
+      if (typeof window !== 'undefined' && window.Tesseract) {
+        return Promise.resolve(window.Tesseract);
+      }
+      if (tesseractScriptPromise) return tesseractScriptPromise;
+      tesseractScriptPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+        script.async = true;
+        script.onload = () => {
+          if (window.Tesseract) resolve(window.Tesseract);
+          else reject(new Error('Tesseract unavailable'));
+        };
+        script.onerror = () => {
+          tesseractScriptPromise = null;
+          reject(new Error('CDN blocked or offline'));
+        };
+        document.head.appendChild(script);
+      });
+      return tesseractScriptPromise;
+    }
+
+    async function ensureTesseractWorker(onProgress) {
+      if (cachedOcrWorker) return cachedOcrWorker;
+      const Tesseract = await loadTesseractScript();
+      const worker = await Tesseract.createWorker(['chi_tra', 'eng'], 1, {
+        logger: (m) => {
+          if (onProgress && m) onProgress(m);
+        }
+      });
+      cachedOcrWorker = worker;
+      return worker;
+    }
+
+    // Preprocesses dark/light LINE screenshots on HTML5 <canvas>:
+    // - Upscales 2x for small mobile fonts & dots/commas
+    // - Boosts blue underlined date links (12/10, 8.21.23) alongside white text
+    // - Erases red marker hand-drawn circles so they don't collide with characters
+    function preprocessImageFileForOCR(file) {
+      return new Promise((resolve, reject) => {
+        const objUrl = URL.createObjectURL(file);
+        const thumb = document.getElementById('leave-ocr-thumb-img');
+        if (thumb) thumb.src = objUrl;
+
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            let scale = w < 1100 ? 2 : 1;
+            if (Math.max(w * scale, h * scale) > 2500) {
+              scale = 2500 / Math.max(w, h);
+            }
+            const cw = Math.max(1, Math.round(w * scale));
+            const ch = Math.max(1, Math.round(h * scale));
+
+            const cvs = document.createElement('canvas');
+            cvs.width = cw;
+            cvs.height = ch;
+            const ctx = cvs.getContext('2d');
+            ctx.drawImage(img, 0, 0, cw, ch);
+
+            const imgData = ctx.getImageData(0, 0, cw, ch);
+            const data = imgData.data;
+
+            let bgSum = 0;
+            let count = 0;
+            for (let y = Math.floor(ch * 0.2); y < Math.floor(ch * 0.8); y += 4) {
+              for (let x = Math.floor(cw * 0.1); x < Math.floor(cw * 0.9); x += 4) {
+                const idx = (y * cw + x) * 4;
+                bgSum += (data[idx] + data[idx + 1] + data[idx + 2]) / 3;
+                count++;
+              }
+            }
+            const avgLum = bgSum / Math.max(1, count);
+            const isDarkBg = avgLum < 115;
+
+            for (let i = 0; i < data.length; i += 4) {
+              const r = data[i];
+              const g = data[i + 1];
+              const b = data[i + 2];
+              let gray;
+              if (isDarkBg) {
+                const isRedCircle = (r - Math.max(g, b)) > 60 && r > 120;
+                if (isRedCircle) {
+                  gray = 255;
+                } else {
+                  const sig = Math.max(g, b, (r + g + b) / 3);
+                  const norm = Math.max(0, Math.min(255, ((sig - 62) / (205 - 62)) * 255));
+                  gray = Math.round(255 - norm);
+                }
+              } else {
+                const isRedCircle = (r - Math.max(g, b)) > 75 && r > 140 && g < 120;
+                if (isRedCircle) {
+                  gray = 255;
+                } else {
+                  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                  gray = Math.max(0, Math.min(255, Math.round(((lum - 45) / (215 - 45)) * 255)));
+                }
+              }
+              data[i] = gray;
+              data[i + 1] = gray;
+              data[i + 2] = gray;
+              data[i + 3] = 255;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            resolve(cvs.toDataURL('image/png'));
+          } catch (err) {
+            reject(err);
+          }
+        };
+        img.onerror = () => reject(new Error('Image load error'));
+        img.src = objUrl;
+      });
+    }
+
+    async function runLeaveImageOCR(file) {
+      if (!file || state.leaveImport.isOcrRunning) return;
+      if (isInsideSandboxedPreview()) {
+        const thumb = document.getElementById('leave-ocr-thumb-img');
+        if (thumb) thumb.src = URL.createObjectURL(file);
+        setLeaveOcrProgressUI('💡 內建預覽受沙盒限制無法載入 OCR 引擎；請在正式網址 mpvinoh.github.io 上傳圖檔，或點「載入範例／貼上文字」測試！', 100, true);
+        return;
+      }
+
+      state.leaveImport.isOcrRunning = true;
+      setLeaveOcrProgressUI('🔍 正在強化圖檔文字（自動處理深色背景與藍字日期）...', 12, true);
+
+      try {
+        const processedDataUrl = await preprocessImageFileForOCR(file);
+        setLeaveOcrProgressUI('📦 正在載入繁體中文辨識引擎（首次約需 3～6 秒）...', 25, true);
+
+        const worker = await ensureTesseractWorker((m) => {
+          if (m.status === 'recognizing text') {
+            const p = Math.round(35 + (m.progress || 0) * 62);
+            setLeaveOcrProgressUI(`🔍 正在辨識休假日期與人員姓名... ${Math.round((m.progress || 0) * 100)}%`, p, true);
+          } else if (m.status && m.status.includes('loading')) {
+            setLeaveOcrProgressUI('📦 正在下載繁體中文字庫快取...', 30, true);
+          }
+        });
+
+        const res = await worker.recognize(processedDataUrl);
+        const text = (res && res.data && res.data.text) ? res.data.text.trim() : '';
+        document.getElementById('leave-raw-text-input').value = text;
+        refreshLeaveImportAnalysis();
+
+        const countPeople = state.leaveImport.lastParsedPeople.length;
+        if (countPeople > 0) {
+          setLeaveOcrProgressUI(`✅ 辨識成功！共抓出 ${countPeople} 位人員與休假，請於下方確認新人員是否加入排班`, 100, true);
+        } else {
+          setLeaveOcrProgressUI('⚠️ 已辨識出文字，但未偵測到「月/日 姓名」格式，您可於下方文字框直接微調或補上', 100, true);
+        }
+      } catch (_) {
+        setLeaveOcrProgressUI('⚠️ 圖檔辨識引擎載入失敗（請檢查網路），您可直接從 LINE 複製休假公告文字貼入下方！', 100, true);
+      } finally {
+        state.leaveImport.isOcrRunning = false;
+      }
+    }
+
+    function handleLeaveImageSelected(event) {
+      const file = event.target && event.target.files && event.target.files[0];
+      if (file) runLeaveImageOCR(file);
+    }
+
+    function handleLeaveDropzoneDragOver(event) {
+      event.preventDefault();
+    }
+
+    function handleLeaveDropzoneDrop(event) {
+      event.preventDefault();
+      const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+      if (file && file.type && file.type.startsWith('image/')) {
+        runLeaveImageOCR(file);
+      }
+    }
+
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('paste', (event) => {
+        const modal = document.getElementById('leave-image-import-modal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        const items = event.clipboardData && event.clipboardData.items;
+        if (!items) return;
+        for (const item of items) {
+          if (item.type && item.type.startsWith('image/')) {
+            const blob = item.getAsFile();
+            if (blob) {
+              event.preventDefault();
+              runLeaveImageOCR(blob);
+              return;
+            }
+          }
+        }
+      });
+    }
+
+    function setNewcomerActionByIdx(pIdx, action) {
+      const p = state.leaveImport.lastParsedPeople[pIdx];
+      if (!p) return;
+      const dec = ensureNewPersonDecision(p.key);
+      dec.action = action;
+      refreshLeaveImportAnalysis();
+    }
+
+    function setNewcomerMapTargetByIdx(pIdx, empId) {
+      const p = state.leaveImport.lastParsedPeople[pIdx];
+      if (!p) return;
+      const dec = ensureNewPersonDecision(p.key);
+      if (empId) {
+        dec.action = 'map';
+        dec.mapEmpId = empId;
+      } else {
+        dec.action = 'add';
+      }
+      refreshLeaveImportAnalysis();
+    }
+
+    function setNewcomerRoleByIdx(pIdx, role) {
+      const p = state.leaveImport.lastParsedPeople[pIdx];
+      if (!p || !ROLE_META[role]) return;
+      const dec = ensureNewPersonDecision(p.key);
+      dec.role = role;
+      refreshLeaveImportAnalysis();
+    }
+
+    function toggleNewcomerShiftByIdx(pIdx, shiftId) {
+      const p = state.leaveImport.lastParsedPeople[pIdx];
+      if (!p) return;
+      const dec = ensureNewPersonDecision(p.key);
+      const idx = dec.shifts.indexOf(shiftId);
+      if (idx >= 0) {
+        if (dec.shifts.length > 1) dec.shifts.splice(idx, 1);
+      } else {
+        dec.shifts.push(shiftId);
+      }
+      refreshLeaveImportAnalysis();
+    }
+
+    function batchSetAllNewcomers(action) {
+      for (const p of state.leaveImport.lastParsedPeople) {
+        if (!p.matchedEmp) {
+          const dec = ensureNewPersonDecision(p.key);
+          dec.action = action;
+        }
+      }
+      refreshLeaveImportAnalysis();
+    }
+
+    function setImportLeaveType(type) {
+      state.leaveImport.leaveType = type;
+      refreshLeaveImportAnalysis();
+    }
+
+    function toggleImportedRangeByIdx(pIdx, rIdx) {
+      const p = state.leaveImport.lastParsedPeople[pIdx];
+      if (!p || !p.ranges[rIdx]) return;
+      const r = p.ranges[rIdx];
+      const rKey = `${p.key}|${r.startIso}|${r.endIso}`;
+      if (state.leaveImport.excludedRanges[rKey]) {
+        delete state.leaveImport.excludedRanges[rKey];
+      } else {
+        state.leaveImport.excludedRanges[rKey] = true;
+      }
+      refreshLeaveImportAnalysis();
+    }
+
+    function doesRangeOverlapWeek(startIso, endIso, weekOffset) {
+      const wInfo = getWeekInfo(weekOffset);
+      const wStart = wInfo.isoDates[0];
+      const wEnd = wInfo.isoDates[6];
+      return !(endIso < wStart || startIso > wEnd);
+    }
+
+    function refreshLeaveImportAnalysis() {
+      const rawTextEl = document.getElementById('leave-raw-text-input');
+      const diffPanel = document.getElementById('leave-roster-diff-panel');
+      const listPanel = document.getElementById('leave-parsed-list-panel');
+      const targetWeekSel = document.getElementById('leave-import-target-week');
+      if (!rawTextEl || !diffPanel || !listPanel) return;
+
+      const targetWeekIdx = targetWeekSel && targetWeekSel.value !== ''
+        ? Number(targetWeekSel.value)
+        : (getTodayWeekOffset() + 1);
+      const targetWeekInfo = getWeekInfo(targetWeekIdx);
+
+      const parsedPeople = parseLeaveAnnouncementText(rawTextEl.value);
+      state.leaveImport.lastParsedPeople = parsedPeople;
+
+      if (parsedPeople.length === 0) {
+        diffPanel.innerHTML = '';
+        listPanel.innerHTML = rawTextEl.value.trim()
+          ? `<div class="p-3 rounded-xl tint-warning text-xs">尚未從文字中抓到「月/日 姓名」（例如 <code>12/17-21 玟婷</code> 或 <code>玟婷 12/17-21</code>），請檢查上方辨識文字或手動修正。</div>`
+          : '';
+        return;
+      }
+
+      const newcomers = [];
+      const matchedExisting = [];
+      const mentionedEmpIds = new Set();
+
+      parsedPeople.forEach((p, pIdx) => {
+        if (p.matchedEmp) {
+          matchedExisting.push({ p, pIdx });
+          mentionedEmpIds.add(p.matchedEmp.id);
+        } else {
+          const dec = ensureNewPersonDecision(p.key);
+          if (dec.action === 'map' && dec.mapEmpId) mentionedEmpIds.add(dec.mapEmpId);
+          newcomers.push({ p, pIdx, dec });
+        }
+      });
+
+      const unmentionedExisting = state.employees.filter(e => !mentionedEmpIds.has(e.id));
+
+      // 1. Render Smart Roster Diff Panel (Newcomers Prompt + Original Crew Status)
+      let diffHtml = '';
+      if (newcomers.length > 0) {
+        const newcomerCards = newcomers.map(({ p, pIdx, dec }) => {
+          const isAdd = dec.action === 'add';
+          const isSkip = dec.action === 'skip';
+          const isMap = dec.action === 'map';
+
+          const existingOpts = state.employees.map(e =>
+            `<option value="${e.id}" ${(isMap && dec.mapEmpId === e.id) ? 'selected' : ''}>對應既有：${escapeHtml(e.name)}</option>`
+          ).join('');
+
+          return `
+            <div class="p-2.5 rounded-xl surface-card space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md tint-warning font-bold text-xs">新名字</span>
+                  <span class="font-bold text-sm">${escapeHtml(p.displayName)}</span>
+                  <span class="text-xs text-[var(--muted-foreground)]">（${p.totalDays > 0 ? `休 ${p.totalDays} 天` : '無休假'}）</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                  <button type="button" onclick="setNewcomerActionByIdx(${pIdx}, 'add')"
+                    class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition ${isAdd ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'surface-subtle text-[var(--muted-foreground)]'}">
+                    ✓ 加入排班人力
+                  </button>
+                  <button type="button" onclick="setNewcomerActionByIdx(${pIdx}, 'skip')"
+                    class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition ${isSkip ? 'tint-error' : 'surface-subtle text-[var(--muted-foreground)]'}">
+                    ✕ 不加入（略過）
+                  </button>
+                  <select onchange="setNewcomerMapTargetByIdx(${pIdx}, this.value)"
+                    class="px-2 py-1 rounded-lg text-xs cursor-pointer ${isMap ? 'tint-success font-bold' : 'surface-subtle text-[var(--muted-foreground)]'}">
+                    <option value="" ${!isMap ? 'selected' : ''}>或對應既有員工▾</option>
+                    ${existingOpts}
+                  </select>
+                </div>
+              </div>
+              ${isAdd ? `
+                <div class="pt-1.5 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="flex items-center gap-1">
+                    <span class="text-[var(--muted-foreground)]">屬性：</span>
+                    ${['pt', 'ft', 'st'].map(rKey => `
+                      <button type="button" onclick="setNewcomerRoleByIdx(${pIdx}, '${rKey}')"
+                        class="px-2 py-0.5 rounded-md font-semibold cursor-pointer ${dec.role === rKey ? ROLE_META[rKey].badgeClass + ' border border-[var(--primary)]' : 'surface-subtle text-[var(--muted-foreground)]'}">
+                        ${ROLE_META[rKey].label}
+                      </button>
+                    `).join('')}
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <span class="text-[var(--muted-foreground)]">可排班別：</span>
+                    ${SHIFTS.map(s => {
+                      const active = dec.shifts.includes(s.id);
+                      return `
+                        <button type="button" onclick="toggleNewcomerShiftByIdx(${pIdx}, '${s.id}')"
+                          class="px-2 py-0.5 rounded-md font-semibold cursor-pointer ${active ? 'tint-success' : 'surface-subtle text-[var(--muted-foreground)]'}">
+                          ${active ? '✓ ' : ''}${s.name}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        diffHtml += `
+          <div class="p-3 rounded-xl tint-warning space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-xs sm:text-sm">
+                🆕 比對發現 ${newcomers.length} 位不在目前名單的人員，是否加入下週人力資源？
+              </div>
+              <div class="flex items-center gap-1.5 text-xs">
+                <button type="button" onclick="batchSetAllNewcomers('add')" class="px-2 py-0.5 rounded surface-card font-semibold cursor-pointer">全選加入</button>
+                <button type="button" onclick="batchSetAllNewcomers('skip')" class="px-2 py-0.5 rounded surface-card font-medium cursor-pointer">全部略過</button>
+              </div>
+            </div>
+            <div class="space-y-2">${newcomerCards}</div>
+          </div>
+        `;
+      }
+
+      // Summary of Matched Existing + Unmentioned Original Crew ("沒新增的就當作跟上週一樣的人馬")
+      const matchedNames = matchedExisting.map(x => escapeHtml(x.p.matchedEmp.name)).join('、');
+      const unmentionedNames = unmentionedExisting.map(e => escapeHtml(e.name)).join('、');
+
+      diffHtml += `
+        <div class="p-3 rounded-xl surface-subtle space-y-1.5 text-xs">
+          <div class="font-bold">👥 現有原班人馬比對結果</div>
+          ${matchedExisting.length > 0
+            ? `<div>✅ <strong>已在名單內、本次有排休（${matchedExisting.length} 人）：</strong>${matchedNames}</div>`
+            : ''}
+          <div class="text-[var(--muted-foreground)]">
+            🛡️ <strong>未在圖中提及、維持與上週相同人馬照常排班（${unmentionedExisting.length} 人）：</strong>${unmentionedNames || '（無）'}
+          </div>
+        </div>
+      `;
+      diffPanel.innerHTML = diffHtml;
+
+      // 2. Render Parsed Leave Ranges Preview
+      let totalActiveRanges = 0;
+      const rowsHtml = parsedPeople.map((p, pIdx) => {
+        if (p.ranges.length === 0) return '';
+        let resolvedLabel = '';
+        let isSkippedPerson = false;
+        if (p.matchedEmp) {
+          resolvedLabel = `<span class="px-1.5 py-0.5 rounded tint-success text-xs font-semibold">已在職</span>`;
+        } else {
+          const dec = ensureNewPersonDecision(p.key);
+          if (dec.action === 'skip') {
+            isSkippedPerson = true;
+            resolvedLabel = `<span class="px-1.5 py-0.5 rounded surface-subtle text-[var(--muted-foreground)] text-xs">已設略過</span>`;
+          } else if (dec.action === 'map') {
+            const targetEmp = getEmployeeById(dec.mapEmpId);
+            resolvedLabel = `<span class="px-1.5 py-0.5 rounded tint-success text-xs font-semibold">對應 ➔ ${escapeHtml(targetEmp ? targetEmp.name : '')}</span>`;
+          } else {
+            resolvedLabel = `<span class="px-1.5 py-0.5 rounded tint-warning text-xs font-semibold">＋併入新人力</span>`;
+          }
+        }
+
+        const rangeChips = p.ranges.map((r, rIdx) => {
+          const rKey = `${p.key}|${r.startIso}|${r.endIso}`;
+          const checked = !state.leaveImport.excludedRanges[rKey] && !isSkippedPerson;
+          if (checked) totalActiveRanges++;
+          const cnt = diffDaysISO(r.startIso, r.endIso) + 1;
+          const dateText = cnt === 1
+            ? `${formatDateWithDay(r.startIso)}`
+            : `${formatDateWithDay(r.startIso)} – ${formatDateWithDay(r.endIso)} (${cnt}天)`;
+          const hitsTarget = doesRangeOverlapWeek(r.startIso, r.endIso, targetWeekIdx);
+
+          return `
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs cursor-pointer transition ${
+              isSkippedPerson ? 'opacity-40 surface-subtle' : (checked ? (hitsTarget ? 'tint-error font-semibold' : 'surface-card border border-[var(--border)]') : 'opacity-50 surface-subtle line-through')
+            }">
+              <input type="checkbox" ${checked ? 'checked' : ''} ${isSkippedPerson ? 'disabled' : ''}
+                onchange="toggleImportedRangeByIdx(${pIdx}, ${rIdx})"
+                class="accent-[var(--primary)]" />
+              <span class="tabular-nums">${dateText}</span>
+              ${hitsTarget ? '<span class="px-1 rounded bg-[var(--card)] text-[var(--error)] font-bold">目標週</span>' : ''}
+            </label>
+          `;
+        }).join('');
+
+        return `
+          <div class="p-2.5 rounded-xl surface-subtle space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-xs sm:text-sm">${escapeHtml(p.displayName)}</span>
+                ${resolvedLabel}
+                ${p.note ? `<span class="text-xs text-[var(--muted-foreground)]">（${escapeHtml(p.note)}）</span>` : ''}
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">${rangeChips}</div>
+          </div>
+        `;
+      }).filter(Boolean).join('');
+
+      const isConfirmed = state.leaveImport.leaveType === 'confirmed';
+      listPanel.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="font-bold text-xs sm:text-sm">
+            📅 休假區間確認（已勾選 ${totalActiveRanges} 段｜紅底代表涵蓋 ${escapeHtml(targetWeekInfo.shortLabel)}）
+          </div>
+          <div class="inline-flex rounded-lg surface-subtle p-0.5 text-xs">
+            <button type="button" onclick="setImportLeaveType('confirmed')"
+              class="px-2.5 py-1 rounded-md font-semibold cursor-pointer ${isConfirmed ? 'tint-success' : 'text-[var(--muted-foreground)]'}">
+              ✓ 已確定排休
+            </button>
+            <button type="button" onclick="setImportLeaveType('wish')"
+              class="px-2.5 py-1 rounded-md font-semibold cursor-pointer ${!isConfirmed ? 'tint-warning' : 'text-[var(--muted-foreground)]'}">
+              希望排休
+            </button>
+          </div>
+        </div>
+        <div class="space-y-2">${rowsHtml}</div>
+      `;
+    }
+
+    function commitLeaveImageImport(runScheduleAfter = true) {
+      const parsedPeople = state.leaveImport.lastParsedPeople || [];
+      if (parsedPeople.length === 0) {
+        showToast('請先上傳休假截圖或貼上休假公告文字！', 'warning');
+        return;
+      }
+
+      const targetWeekSel = document.getElementById('leave-import-target-week');
+      const targetWeekIdx = targetWeekSel && targetWeekSel.value !== ''
+        ? Number(targetWeekSel.value)
+        : (getTodayWeekOffset() + 1);
+      const rebuildModeEl = document.getElementById('leave-import-rebuild-mode');
+      const forceFullRebuild = !rebuildModeEl || rebuildModeEl.value === 'optimize';
+
+      saveUndoSnapshot(targetWeekIdx);
+
+      const todayIso = getTodayTaiwanISO();
+      const leaveType = state.leaveImport.leaveType || 'confirmed';
+      let addedStaffCount = 0;
+      const addedStaffNames = [];
+      let importedRangeCount = 0;
+      let importedDayCount = 0;
+
+      for (let pIdx = 0; pIdx < parsedPeople.length; pIdx++) {
+        const p = parsedPeople[pIdx];
+        let targetEmp = p.matchedEmp;
+
+        if (!targetEmp) {
+          const dec = ensureNewPersonDecision(p.key);
+          if (dec.action === 'skip') continue;
+          if (dec.action === 'map' && dec.mapEmpId) {
+            targetEmp = getEmployeeById(dec.mapEmpId);
+          } else if (dec.action === 'add') {
+            const role = ROLE_META[dec.role] ? dec.role : 'pt';
+            const habit = ROLE_META[role].defaultHabit;
+            const shifts = Array.isArray(dec.shifts) && dec.shifts.length > 0 ? [...dec.shifts] : ['morning', 'evening'];
+            targetEmp = {
+              id: `e_${Date.now()}_${pIdx}`,
+              name: p.displayName.trim(),
+              role,
+              lastMonthHours: habit * 4,
+              habitHours: habit,
+              baseLastWeekHours: 0,
+              shifts,
+              weekdayNoMorning: role === 'st',
+              leaveMap: {}
+            };
+            state.employees.push(targetEmp);
+            addedStaffCount++;
+            addedStaffNames.push(targetEmp.name);
+          }
+        }
+
+        if (!targetEmp) continue;
+        if (!targetEmp.leaveMap || typeof targetEmp.leaveMap !== 'object') targetEmp.leaveMap = {};
+
+        for (const r of p.ranges) {
+          const rKey = `${p.key}|${r.startIso}|${r.endIso}`;
+          if (state.leaveImport.excludedRanges[rKey]) continue;
+
+          // Deduplicate or update existing leavePlan
+          let plan = state.leavePlans.find(
+            lp => lp.empId === targetEmp.id && lp.startIso === r.startIso && lp.endIso === r.endIso
+          );
+          if (plan) {
+            plan.type = leaveType;
+            if (p.note) plan.note = p.note;
+          } else {
+            plan = {
+              id: `lp_${Date.now()}_${pIdx}_${importedRangeCount}`,
+              empId: targetEmp.id,
+              startIso: r.startIso,
+              endIso: r.endIso,
+              type: leaveType,
+              note: p.note || 'LINE休假匯入'
+            };
+            state.leavePlans.push(plan);
+          }
+
+          const span = diffDaysISO(r.startIso, r.endIso);
+          for (let i = 0; i <= span; i++) {
+            const dIso = addDaysISO(r.startIso, i);
+            targetEmp.leaveMap[dIso] = {
+              type: leaveType,
+              note: plan.note,
+              planId: plan.id
+            };
+            importedDayCount++;
+
+            // Vacate unlocked scheduled shifts on upcoming/target dates so nobody stays scheduled on a day off
+            if (dIso >= todayIso) {
+              const wOff = getWeekOffsetForISO(dIso);
+              const dIdx = getWeekdayIdxFromISO(dIso);
+              if (state.schedulesByWeek[wOff]) {
+                for (const s of SHIFTS) {
+                  const cKey = `${dIdx}_${s.id}`;
+                  if (Array.isArray(state.schedulesByWeek[wOff][cKey])) {
+                    state.schedulesByWeek[wOff][cKey] = state.schedulesByWeek[wOff][cKey].filter(
+                      item => item.empId !== targetEmp.id || item.locked
+                    );
+                  }
+                }
+              }
+            }
+          }
+          importedRangeCount++;
+        }
+      }
+
+      if (addedStaffCount === 0 && importedRangeCount === 0) {
+        showToast('未勾選任何要匯入的新人員或休假區間。', 'warning');
+        return;
+      }
+
+      saveStateToStorage();
+      closeModal('leave-image-import-modal');
+
+      const staffMsg = addedStaffCount > 0 ? `＋新增 ${addedStaffCount} 位人力（${addedStaffNames.join('、')}）` : '（原班人馬維持不變）';
+
+      if (runScheduleAfter) {
+        state.activeTab = 'schedule';
+        state.currentWeekIdx = targetWeekIdx;
+        runSmartSchedule(false, targetWeekIdx, { forceFullRebuild });
+        renderAll();
+        const tInfo = getWeekInfo(targetWeekIdx);
+        const stats = computeWeekStats(targetWeekIdx);
+        if (stats.missingSlots === 0) {
+          showToast(`✨ 已匯入 ${importedRangeCount} 段休假${staffMsg}，並完成 ${tInfo.shortLabel} 一鍵排班（已同步雲端）！`, 'success');
+        }
+      } else {
+        renderAll();
+        showToast(`✅ 已匯入 ${importedRangeCount} 段休假（共 ${importedDayCount} 人日）${staffMsg}，已自動同步雲端！`, 'success');
+      }
+    }
+
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        ['assign-modal', 'emp-day-modal', 'future-leave-modal', 'employee-form-modal', 'resign-modal', 'export-modal', 'roster-backup-modal', 'cloud-sync-modal'].forEach(closeModal);
+        ['assign-modal', 'emp-day-modal', 'future-leave-modal', 'employee-form-modal', 'resign-modal', 'export-modal', 'roster-backup-modal', 'cloud-sync-modal', 'leave-image-import-modal'].forEach(closeModal);
       }
     });
 
@@ -5333,14 +6465,16 @@
     // Startup initialization: URL snapshot / ?db= -> localStorage -> defaults -> Cloud Live Sync!
     const restoredFromSnapshot = tryRestoreFromUrlParamsAndHash();
     const restoredFromLocal = restoredFromSnapshot ? true : loadStateFromStorage();
+    const initialTodayWeek = getTodayWeekOffset();
+    state.isBootingCloud = Boolean(state.cloudDbUrl && !isInsideSandboxedPreview() && !restoredFromSnapshot);
+
     if (!restoredFromLocal) {
       syncPlansIntoLeaveMaps();
-      runSmartSchedule(true, 0);
-      runSmartSchedule(true, 1);
-    } else if (computeWeekStats(0).totalAssigned === 0) {
-      runSmartSchedule(true, 0);
+      runSmartSchedule(true, initialTodayWeek);
+    } else if (computeWeekStats(initialTodayWeek).totalAssigned === 0) {
+      runSmartSchedule(true, initialTodayWeek);
     }
-    state.currentWeekIdx = 0;
+    state.currentWeekIdx = initialTodayWeek;
     renderAll();
     updateCloudIndicators();
 
@@ -5348,9 +6482,16 @@
       showToast('✨ 已載入分享連結中的最新人員名單與班表！', 'success');
     }
     if (state.cloudDbUrl) {
-      pullFromCloudNow(false, true).then(() => {
+      pullFromCloudNow(false, true).finally(() => {
+        state.isBootingCloud = false;
+        if (computeWeekStats(state.currentWeekIdx).totalAssigned === 0) {
+          runSmartSchedule(true, state.currentWeekIdx);
+          renderAll();
+        }
         startCloudSyncWatchers();
       });
+    } else {
+      state.isBootingCloud = false;
     }
   </script>
 </body>
